@@ -45,7 +45,7 @@ async function getJson(url) {
     const res = await fetch(url);
     if (!res.ok) {
         const error = await res.json();
-        throw new Error(error.error || 'Unknown error');
+        throw new Error(error.error || '请求失败，请稍后重试。');
     }
     return res.json();
 }
@@ -112,7 +112,7 @@ async function readReply(res, onToken, onStep, onAttachments) {
         }
     }
 
-    if (!reply) throw new Error('The reply ended before it was complete');
+    if (!reply) throw new Error('回复未完成，请稍后重试。');
     return reply;
 }
 
@@ -150,7 +150,7 @@ export async function sendChatMessage(userId, sessionId, message, options = {}) 
 
         if (!res.ok) {
             const error = await res.json();
-            throw new Error(error.error || 'Unknown error');
+            throw new Error(error.error || '请求失败，请稍后重试。');
         }
 
         const data = await readReply(res, onToken, onStep, onAttachments);
@@ -172,7 +172,10 @@ export async function sendChatMessage(userId, sessionId, message, options = {}) 
         onSuccess?.(chatMessageObject);
 
     } catch (error) {
-        onError?.(error);
+        const publicError = error instanceof TypeError || error instanceof SyntaxError
+            ? new Error('无法连接购物服务或读取回复，请检查服务是否已启动。')
+            : error;
+        onError?.(publicError);
     }
 }
 

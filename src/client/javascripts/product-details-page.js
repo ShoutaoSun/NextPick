@@ -38,7 +38,7 @@ export class ProductApp {
     }
 
     handleCartError(error) {
-        NotificationSystem.error('❌ Failed to add to cart. Please try again.');
+        NotificationSystem.error('❌ 加入购物车失败，请稍后重试。');
     }
 }
 

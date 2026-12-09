@@ -10,10 +10,8 @@ import { handleError } from '#lib/errors';
 
 import indexRouter from '#modules/index-routes';
 // Module-based routes
-import cartRouter from '#modules/cart/api/cart-routes';
-import chatRouter from '#modules/chat/api/chat-routes';
-import productApiRouter from '#modules/products/api/product-routes';
 import productPagesRouter from '#modules/products/api/product-pages';
+import { proxyPythonApi } from './lib/python-api.ts';
 
 import { fileURLToPath } from 'url';
 
@@ -48,9 +46,7 @@ app.use(express.static(path.join(__dirname, 'client')));
 
 // initialize routes
 app.use('/', indexRouter);
-app.use('/api/ai/chat', chatRouter); // Chat/AI routes
-app.use('/api/cart', cartRouter); // Cart API routes
-app.use('/api/products', productApiRouter); // Product API routes (JSON)
+app.use('/api', proxyPythonApi); // Python owns chat, products, carts and sessions
 app.use('/products', productPagesRouter); // Product pages (HTML)
 
 const server = http.createServer(app);

@@ -10,7 +10,7 @@
         <!-- Every element is written, and the ones for what a product may not have are hidden. The canvas shows other products in the same markup, so it fills these in. -->
         <header class="product-header">
             <h2 class="product-title">{{product.name}}</h2>
-            <p class="product-brand" {{#unless product.brand}}hidden{{/unless}}>By {{product.brand}}</p>
+            <p class="product-brand" {{#unless product.brand}}hidden{{/unless}}>品牌：{{product.brand}}</p>
 
             <div class="product-badges">
                 <span class="category-badge">{{product.category}}</span>
@@ -19,38 +19,38 @@
             </div>
         </header>
 
-        <section class="product-rating" aria-label="Product Rating" {{#unless product.rating}}hidden{{/unless}}>
+        <section class="product-rating" aria-label="商品评分" {{#unless product.rating}}hidden{{/unless}}>
             <div class="rating-stars">
                 <span class="rating-stars-icons">{{#repeat product.rating}}⭐{{/repeat}}</span>
                 <span class="rating-text">{{product.rating}}/5</span>
             </div>
         </section>
 
-        <section class="product-pricing" aria-label="Pricing Information">
+        <section class="product-pricing" aria-label="价格信息，单位为{{#if (eq product.currency 'CNY')}}人民币{{else}}印度卢比{{/if}}">
             <div class="price-section">
-                <data class="current-price" value="{{product.salePrice}}">₹{{product.salePrice}}</data>
+                <data class="current-price" value="{{product.salePrice}}" title="价格单位：{{#if (eq product.currency 'CNY')}}人民币（CNY）{{else}}印度卢比（INR）{{/if}}">{{#if (eq product.currency 'CNY')}}¥{{else}}₹{{/if}}{{product.salePrice}}</data>
             </div>
-            <div class="sale-banner" {{#unless product.isOnSale}}hidden{{/unless}}>🔥 On sale!</div>
+            <div class="sale-banner" {{#unless product.isOnSale}}hidden{{/unless}}>🔥 正在促销！</div>
         </section>
 
         <section class="product-description" aria-labelledby="description-heading" {{#unless product.description}}hidden{{/unless}}>
-            <h3 id="description-heading">Description</h3>
+            <h3 id="description-heading">商品描述</h3>
             <p>{{product.description}}</p>
         </section>
 
-        <form class="product-actions" aria-label="Add to Cart">
+        <form class="product-actions" aria-label="加入购物车">
             <fieldset class="quantity-section">
-                <legend>Quantity:</legend>
+                <legend>数量：</legend>
                 <div class="quantity-controls">
                     <button type="button" class="quantity-btn" data-quantity-change="-1">-</button>
-                    <input type="number" id="quantity" value="1" min="1" max="10" aria-label="Quantity">
+                    <input type="number" id="quantity" value="1" min="1" max="10" aria-label="数量">
                     <button type="button" class="quantity-btn" data-quantity-change="1">+</button>
                 </div>
             </fieldset>
 
             <button type="submit" class="add-to-cart-btn">
                 <i class="fas fa-shopping-cart"></i>
-                <span class="add-to-cart-label">Add to cart</span>
+                <span class="add-to-cart-label">加入购物车</span>
             </button>
         </form>
     </div>

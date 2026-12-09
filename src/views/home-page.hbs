@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>{{appName}} - Instant groceries, smarter shopping</title>
+    <title>{{appName}} - 新鲜好物，聪明选购</title>
     <link rel="stylesheet" href="/themes/neo-brutalist/theme.css" media="screen,print" >
     <link rel="stylesheet" href="/themes/neo-brutalist/product.css" media="screen,print" >
     <link rel="stylesheet" href="/themes/neo-brutalist/canvas.css" media="screen,print" >
@@ -12,18 +12,18 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
     <!-- Primary Meta Tags -->
-    <meta name="title" content="{{appName}} - Instant groceries, smarter shopping">
-    <meta name="description" content="Ask for a recipe or a vibe, and get products and groceries to match, with an AI shopping assistant powered by Redis.">
-    <meta name="keywords" content="Groceries, Shopping, AI assistant, Redis, Recipes">
+    <meta name="title" content="{{appName}} - 新鲜好物，聪明选购">
+    <meta name="description" content="告诉购物助手想做的菜或购物场景，获取合适的食材与商品推荐，由 Redis 提供数据支持。">
+    <meta name="keywords" content="食品杂货, 购物, AI助手, Redis, 食谱">
 
     <meta property="title" content="{{appName}}">
-    <meta property="description" content="Ask for a recipe or a vibe, and get products and groceries to match, with an AI shopping assistant powered by Redis.">
+    <meta property="description" content="告诉购物助手想做的菜或购物场景，获取合适的食材与商品推荐，由 Redis 提供数据支持。">
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{githubUrl}}">
-    <meta property="og:title" content="{{appName}} - Instant groceries, smarter shopping">
-    <meta property="og:description" content="Ask for a recipe or a vibe, and get products and groceries to match, with an AI shopping assistant powered by Redis.">
+    <meta property="og:title" content="{{appName}} - 新鲜好物，聪明选购">
+    <meta property="og:description" content="告诉购物助手想做的菜或购物场景，获取合适的食材与商品推荐，由 Redis 提供数据支持。">
     <meta property="og:image" content="{{githubUrl}}/raw/main/docs/screenshots/home-screen.png">
 
     <!-- Import Maps for Client-Side Module Resolution -->
@@ -47,67 +47,67 @@
     <!-- Hero Section -->
     <section class="hero-section">
         <div class="hero-content">
-            <h2>🥕 Instant groceries, smarter shopping</h2>
-            <p>Ask for a recipe or a vibe, and get products and groceries to match</p>
+            <h2>🥕 新鲜好物，聪明选购</h2>
+            <p>说说想做的菜或购物场景，找到合适的食材与商品</p>
             <ul class="hero-features">
                 <li class="feature">
                     <i class="fas fa-robot"></i>
-                    <span>AI shopping assistant</span>
+                    <span>AI 购物助手</span>
                 </li>
                 <li class="feature">
                     <i class="fas fa-bolt"></i>
-                    <span>Search in a blink</span>
+                    <span>快速搜索好物</span>
                 </li>
                 <li class="feature">
                     <i class="fas fa-heart"></i>
-                    <span>Shop by craving</span>
+                    <span>按心意挑选</span>
                 </li>
             </ul>
             <form class="search-bar" role="search">
-                <input type="text" placeholder="Find a product..." class="main-search" aria-label="Search for groceries">
-                <button type="submit" class="search-btn" aria-label="Search"><i class="fas fa-search"></i> <span class="search-btn-label">Search</span></button>
+                <input type="text" placeholder="搜索商品…" class="main-search" aria-label="搜索食品杂货">
+                <button type="submit" class="search-btn" aria-label="搜索"><i class="fas fa-search"></i> <span class="search-btn-label">搜索</span></button>
             </form>
         </div>
     </section>
 
     <!-- Product Categories -->
     <section class="categories-section">
-        <h3>Shop by category</h3>
+        <h3>按分类选购</h3>
         <ul class="categories-grid">
             <li>
                 <button type="button" class="category-card">
                     <i class="fas fa-apple-alt"></i>
-                    <span>Fruits & vegetables</span>
+                    <span>水果蔬菜</span>
                 </button>
             </li>
             <li>
                 <button type="button" class="category-card">
                     <i class="fas fa-bread-slice"></i>
-                    <span>Bakery & dairy</span>
+                    <span>烘焙乳品</span>
                 </button>
             </li>
             <li>
                 <button type="button" class="category-card">
                     <i class="fas fa-fish"></i>
-                    <span>Meat & seafood</span>
+                    <span>肉类海鲜</span>
                 </button>
             </li>
             <li>
                 <button type="button" class="category-card">
                     <i class="fas fa-seedling"></i>
-                    <span>Grains & pulses</span>
+                    <span>谷物豆类</span>
                 </button>
             </li>
             <li>
                 <button type="button" class="category-card">
                     <i class="fas fa-cookie"></i>
-                    <span>Snacks & beverages</span>
+                    <span>零食饮品</span>
                 </button>
             </li>
             <li>
                 <button type="button" class="category-card">
                     <i class="fas fa-pump-soap"></i>
-                    <span>Household items</span>
+                    <span>家居日用</span>
                 </button>
             </li>
         </ul>
@@ -115,30 +115,30 @@
 
     <!-- Featured Products -->
     <section class="featured-section">
-        <h3>Today's fresh picks</h3>
+        <h3>今日选购灵感（示例）</h3>
         <ul class="products-grid">
             <li class="product-card">
                 <figure class="product-image">🥬</figure>
                 <div class="product-info">
-                    <h4>Fresh lettuce</h4>
-                    <p class="product-price">₹45 <del class="old-price">₹60</del></p>
-                    <button class="add-btn">Add to cart</button>
+                    <h4>新鲜生菜</h4>
+                    <p class="product-price" title="示例价格，单位为印度卢比（INR）">₹45 <del class="old-price">₹60</del></p>
+                    <button type="button" class="add-btn">查找同类</button>
                 </div>
             </li>
             <li class="product-card">
                 <figure class="product-image">🍅</figure>
                 <div class="product-info">
-                    <h4>Organic tomatoes</h4>
-                    <p class="product-price">₹35</p>
-                    <button class="add-btn">Add to cart</button>
+                    <h4>有机番茄</h4>
+                    <p class="product-price" title="示例价格，单位为印度卢比（INR）">₹35</p>
+                    <button type="button" class="add-btn">查找同类</button>
                 </div>
             </li>
             <li class="product-card">
                 <figure class="product-image">🥛</figure>
                 <div class="product-info">
-                    <h4>Fresh milk</h4>
-                    <p class="product-price">₹65</p>
-                    <button class="add-btn">Add to cart</button>
+                    <h4>新鲜牛奶</h4>
+                    <p class="product-price" title="示例价格，单位为印度卢比（INR）">₹65</p>
+                    <button type="button" class="add-btn">查找同类</button>
                 </div>
             </li>
         </ul>
@@ -146,15 +146,15 @@
     </div>
 
     <!-- The products of the assistant's answers, shown in place of the sections above -->
-    <section class="results-view" data-canvas-view="results" aria-label="Results">
+    <section class="results-view" data-canvas-view="results" aria-label="商品结果">
         <header class="results-header">
-            <nav id="results-pager" class="results-pager" aria-label="Results of earlier answers" hidden>
-                <button type="button" id="results-previous" class="results-pager-button" aria-label="Previous results"><i class="fas fa-chevron-left"></i></button>
+            <nav id="results-pager" class="results-pager" aria-label="历史回复的商品结果" hidden>
+                <button type="button" id="results-previous" class="results-pager-button" aria-label="上一组结果"><i class="fas fa-chevron-left"></i></button>
                 <p id="results-position" class="results-position" aria-live="polite"></p>
-                <button type="button" id="results-next" class="results-pager-button" aria-label="Next results"><i class="fas fa-chevron-right"></i></button>
+                <button type="button" id="results-next" class="results-pager-button" aria-label="下一组结果"><i class="fas fa-chevron-right"></i></button>
             </nav>
             <h2 id="results-title" class="results-title"></h2>
-            <button type="button" id="close-results-view" class="results-close" aria-label="Close results"><i class="fas fa-times"></i></button>
+            <button type="button" id="close-results-view" class="results-close" aria-label="关闭结果"><i class="fas fa-times"></i></button>
         </header>
         <ul id="results-list" class="products-grid"></ul>
 
@@ -164,18 +164,18 @@
                 <figure class="product-image"></figure>
                 <div class="product-info">
                     <h4><a class="product-name"></a></h4>
-                    <p class="product-price"><data class="price"></data></p>
+                    <p class="product-price"><data class="price" title="商品价格"></data></p>
                     <p class="product-card-rating"></p>
-                    <button type="button" class="add-btn" title="Add to cart">🛒 Add</button>
+                    <button type="button" class="add-btn" title="加入购物车">🛒 加购</button>
                 </div>
             </li>
         </template>
     </section>
 
     <!-- A product's details, shown in place of the sections above. Same markup as the page at /products/:id. -->
-    <section class="product-view" data-canvas-view="product" aria-label="Product details">
+    <section class="product-view" data-canvas-view="product" aria-label="商品详情">
         <button type="button" id="close-product-view" class="product-view-back">
-            <i class="fas fa-arrow-left"></i> Back
+            <i class="fas fa-arrow-left"></i> 返回
         </button>
         <div class="product-container">
             {{> product_detail}}
@@ -191,40 +191,41 @@
                 <div class="assistant-info">
                     <div class="assistant-avatar"><img src="/images/icon-ai-agent.png" alt="" width="28" height="28"></div>
                     <div>
-                        <h2>Shopping assistant</h2>
-                        <p class="status">Online • Ready to help!</p>
+                        <h2>购物助手</h2>
+                        <p class="status">在线 · 随时为你服务</p>
                     </div>
                 </div>
             </header>
 
-            <nav class="chat-tabs" aria-label="Assistant views">
-                <button type="button" id="chat-tab" class="chat-tab active" aria-current="true" aria-controls="chat-content">Chat</button>
-                <button type="button" id="context-tab" class="chat-tab" aria-controls="context-panel">Context</button>
+            <nav class="chat-tabs" aria-label="助手面板">
+                <button type="button" id="chat-tab" class="chat-tab active" aria-current="true" aria-controls="chat-content">对话</button>
+                <button type="button" id="context-tab" class="chat-tab" aria-controls="context-panel">记忆</button>
+                <button type="button" id="new-chat" class="chat-tab" aria-label="开启新对话">新对话</button>
             </nav>
 
-            <section class="chat-content" id="chat-content" aria-label="Chat">
-                <ol id="chat-messages" class="chat-messages" aria-label="Conversation" aria-live="polite">
+            <section class="chat-content" id="chat-content" aria-label="聊天">
+                <ol id="chat-messages" class="chat-messages" aria-label="对话记录" aria-live="polite">
                     <li class="welcome-message">
                         <div class="message-content">
-                            <p>Hi there! 👋 I'm your shopping assistant!</p>
-                            <p>I can help you with:</p>
+                            <p>你好！👋 我是你的购物助手！</p>
+                            <p>我可以帮你：</p>
                             <ul>
-                                <li>🥘 Recipe Ingredients</li>
-                                <li>🔍 Finding Products</li>
-                                <li>🛒 Managing Your Cart</li>
-                                <li>💡 Cooking Suggestions</li>
+                                <li>🥘 查询食谱食材</li>
+                                <li>🔍 查找合适商品</li>
+                                <li>🛒 管理购物车</li>
+                                <li>💡 获取烹饪建议</li>
                             </ul>
-                            <p>What would you like to cook today?</p>
+                            <p>今天想做点什么好吃的？</p>
                         </div>
                         <ul class="quick-suggestions">
                             <li>
-                                <button type="button" class="suggestion-btn" data-text="Show me fresh vegetables">
-                                    🥬 Fresh vegetables
+                                <button type="button" class="suggestion-btn" data-text="帮我找新鲜蔬菜">
+                                    🥬 新鲜蔬菜
                                 </button>
                             </li>
                             <li>
-                                <button type="button" class="suggestion-btn" data-text="What's in my cart?">
-                                    🛒 View my cart
+                                <button type="button" class="suggestion-btn" data-text="看看我的购物车">
+                                    🛒 查看购物车
                                 </button>
                             </li>
                         </ul>
@@ -253,10 +254,10 @@
                 <!-- Usage breakdown shown in the footer of an assistant message -->
                 <template id="response-info-template">
                     <details class="response-info">
-                        <summary>Usage breakdown</summary>
-                        <p class="cached-message">This seems familiar, so we've pulled in an earlier response. No waiting in line!</p>
+                        <summary>用量明细</summary>
+                        <p class="cached-message">已复用相似问题的历史回答，为你节省等待时间。</p>
                         <ul></ul>
-                        <p class="no-model-calls-message">No model calls were needed for this turn.</p>
+                        <p class="no-model-calls-message">本轮没有调用语言模型。</p>
                     </details>
                 </template>
 
@@ -270,7 +271,7 @@
                 <template id="typing-indicator-template">
                     <li class="message typing-indicator">
                         <div class="message-content typing-content">
-                            <span class="typing-dots" role="status" aria-label="The assistant is typing">
+                            <span class="typing-dots" role="status" aria-label="助手正在回复">
                                 <span></span><span></span><span></span>
                             </span>
                         </div>
@@ -279,7 +280,7 @@
 
                 <template id="task-progress-template">
                     <li class="task-progress">
-                        <ol class="task-list" aria-label="What the assistant did"></ol>
+                        <ol class="task-list" aria-label="助手执行步骤"></ol>
                     </li>
                 </template>
 
@@ -294,25 +295,25 @@
                 <template id="new-chat-message-template">
                     <li class="welcome-message">
                         <div class="message-content">
-                            <p>New chat started! 🎉</p>
-                            <p>I can help you with:</p>
+                            <p>已开启新对话！🎉</p>
+                            <p>我可以帮你：</p>
                             <ul>
-                                <li>🥘 Recipe ingredients</li>
-                                <li>🔍 Finding products</li>
-                                <li>🛒 Managing your cart</li>
-                                <li>💡 Cooking suggestions</li>
+                                <li>🥘 查询食谱食材</li>
+                                <li>🔍 查找合适商品</li>
+                                <li>🛒 管理购物车</li>
+                                <li>💡 获取烹饪建议</li>
                             </ul>
-                            <p>What would you like to cook today?</p>
+                            <p>今天想做点什么好吃的？</p>
                         </div>
                         <ul class="quick-suggestions">
                             <li>
-                                <button type="button" class="suggestion-btn" data-text="Show me fresh vegetables">
-                                    🥬 Fresh vegetables
+                                <button type="button" class="suggestion-btn" data-text="帮我找新鲜蔬菜">
+                                    🥬 新鲜蔬菜
                                 </button>
                             </li>
                             <li>
-                                <button type="button" class="suggestion-btn" data-text="What's in my cart?">
-                                    🛒 View my cart
+                                <button type="button" class="suggestion-btn" data-text="看看我的购物车">
+                                    🛒 查看购物车
                                 </button>
                             </li>
                         </ul>
@@ -328,22 +329,22 @@
                 <form id="chat-form" class="chat-input-form">
                     <div class="lookup-toggle-row">
                         <label class="lookup-toggle">
-                            <input type="checkbox" id="lookup-similar-responses-toggle" checked>
+                            <input type="checkbox" id="lookup-similar-responses-toggle" disabled>
                             <span class="toggle-slider"></span>
-                            <span class="toggle-label">Look-up similar responses</span>
+                            <span class="toggle-label">相似回答缓存暂未启用</span>
                         </label>
-                        <span class="info-icon" role="img" aria-label="Reuse earlier answers to similar questions from semantic cache for faster replies and fewer tokens" title="Reuse earlier answers to similar questions from semantic cache for faster replies and fewer tokens">ℹ️</span>
+                        <span class="info-icon" role="img" aria-label="当前版本暂未启用相似回答缓存，每次请求都会重新查询。" title="当前版本暂未启用相似回答缓存，每次请求都会重新查询。">ℹ️</span>
                     </div>
                     <div class="input-container">
                         <input 
                             type="text" 
                             id="chat-input" 
-                            placeholder="Ask about recipes, ingredients, or products..." 
-                            aria-label="Message the shopping assistant"
+                            placeholder="询问食谱、食材或商品…"
+                            aria-label="向购物助手发送消息"
                             autocomplete="off" 
                             required 
                         />
-                        <button type="submit" class="send-btn">
+                        <button type="submit" class="send-btn" aria-label="发送消息">
                             <i class="fas fa-paper-plane"></i>
                         </button>
                     </div>
@@ -351,21 +352,21 @@
             </section>
 
             <!-- What the assistant knows about the shopper, and the earlier sessions to continue -->
-            <section class="context-panel" id="context-panel" aria-label="Context" hidden>
+            <section class="context-panel" id="context-panel" aria-label="用户记忆与会话" hidden>
                 <section class="context-section">
-                    <h3>Saved preferences</h3>
+                    <h3>已保存的偏好</h3>
                     <ul id="context-preferences" class="context-list"></ul>
-                    <p class="context-empty">Nothing saved yet. Tell me a diet or a preference and I'll remember it.</p>
+                    <p class="context-empty">暂未保存偏好。告诉我需要长期记住的饮食或购物偏好吧。</p>
                 </section>
                 <section class="context-section">
-                    <h3>Summary of this session</h3>
+                    <h3>当前会话摘要</h3>
                     <p id="context-summary" class="context-summary"></p>
-                    <p class="context-empty">The summary appears once the conversation gets long.</p>
+                    <p class="context-empty">对话较长时，会在这里显示摘要。</p>
                 </section>
                 <section class="context-section">
-                    <h3>Sessions</h3>
+                    <h3>历史会话</h3>
                     <ol id="context-sessions" class="context-list"></ol>
-                    <p class="context-empty">No sessions yet.</p>
+                    <p class="context-empty">暂无历史会话。</p>
                 </section>
 
                 <template id="context-session-template">

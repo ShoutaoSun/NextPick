@@ -1,0 +1,158 @@
+"""FastAPI adapters preserving the existing browser's JSON and SSE contracts."""
+
+import asyncio
+from contextlib import asynccontextmanager, suppress
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field
+from redis.asyncio import Redis
+
+from .agent import ShoppingAgent, create_model
+from .config import Settings
+from .data import RedisRepository, encode, import_catalog
+from .domain import ShoppingService
+
+
+logger = logging.getLogger(__name__)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1)
+    userId: str = Field(min_length=1)
+    sessionId: str = Field(min_length=1)
+    lookupSimilarResponses: bool = True
+
+
+class AddCartRequest(BaseModel):
+    userId: str = Field(min_length=1)
+    productId: str = Field(min_length=1)
+    quantity: int = Field(default=1, ge=1, le=99)
+
+
+def create_app(settings=None, redis_client=None, model=None):
+    @asynccontextmanager
+    async def lifespan(application):
+        configuration = settings or Settings.from_env()
+        configuration.validate()
+        redis = redis_client or Redis.from_url(configuration.redis_url, decode_responses=True,
+                                                socket_connect_timeout=2, socket_timeout=5,
+                                                max_connections=20)
+        try:
+            await redis.ping()
+            repository = RedisRepository(redis, configuration)
+            catalog = await repository.read_catalog()
+            source = "中文固定样例（演示数据）" if configuration.app_mode == "demo" else "BigBasket 英文商品目录"
+            if not catalog:
+                catalog, source = import_catalog(configuration)
+                await repository.put_products(catalog)
+            application.state.settings = configuration
+            application.state.repository = repository
+            application.state.service = ShoppingService(repository, catalog)
+            application.state.agent = ShoppingAgent(application.state.service, configuration,
+                                                     model if model is not None else create_model(configuration))
+            application.state.catalog_source = source
+            yield
+        finally:
+            if redis_client is None:
+                await redis.aclose()
+
+    application = FastAPI(title="NextPick Python API", lifespan=lifespan)
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error(request, error):
+        return JSONResponse(status_code=422, content={"success": False, "error": "请求参数不完整或格式不正确。"})
+
+    @application.exception_handler(Exception)
+    async def service_error(request, error):
+        logger.error("API request failed: %s", type(error).__name__)
+        return JSONResponse(status_code=500, content={"success": False, "error": "服务暂时不可用，请检查 Python 服务与 Redis 连接。"})
+
+    @application.get("/health")
+    @application.get("/api/health")
+    async def health(request: Request):
+        configuration = request.app.state.settings
+        await request.app.state.repository.redis.ping()
+        return {"status": "ok", "backend": "python-langgraph", "appMode": configuration.app_mode,
+                "aiProvider": configuration.ai_provider, "modelName": configuration.model_name if configuration.app_mode == "live" else None,
+                "catalogSource": request.app.state.catalog_source, "productCount": len(request.app.state.service.catalog),
+                "currency": "CNY" if configuration.app_mode == "demo" else "INR",
+                "searchType": "keyword_baseline", "semanticCacheEnabled": False, "redis": "connected"}
+
+    @application.get("/api/products/{product_id}")
+    async def product(product_id: str, request: Request):
+        product = await request.app.state.service.product(product_id)
+        if not product:
+            return JSONResponse(status_code=404, content={"success": False, "error": "未找到该商品。"})
+        return {"success": True, "product": product}
+
+    @application.post("/api/cart/add")
+    async def add_cart(body: AddCartRequest, request: Request):
+        return await request.app.state.service.add_to_cart(body.userId, body.productId, body.quantity)
+
+    @application.get("/api/cart/{user_id}")
+    async def cart(user_id: str, request: Request):
+        return await request.app.state.service.cart(user_id)
+
+    @application.delete("/api/cart/{user_id}/{product_id}")
+    async def remove_cart(user_id: str, product_id: str, request: Request):
+        return await request.app.state.service.remove_from_cart(user_id, product_id)
+
+    @application.delete("/api/cart/{user_id}")
+    async def clear_cart(user_id: str, request: Request):
+        return await request.app.state.service.clear_cart(user_id)
+
+    @application.get("/api/ai/chat/context")
+    async def context(userId: str, sessionId: str, request: Request):
+        return await request.app.state.repository.context(userId, sessionId)
+
+    @application.get("/api/ai/chat/sessions/{session_id}")
+    async def session(session_id: str, request: Request):
+        return await request.app.state.repository.session(session_id)
+
+    @application.post("/api/ai/chat")
+    async def chat(body: ChatRequest, request: Request):
+        async def events():
+            queue = asyncio.Queue()
+
+            async def emit(name, data):
+                await queue.put((name, data))
+
+            async def execute():
+                try:
+                    # This migration deliberately disables semantic caching. Personalized
+                    # and live shopping turns must execute their tools every time.
+                    result = await request.app.state.agent.run(body.userId, body.sessionId, body.message, emit)
+                    await emit("done", result)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as error:
+                    logger.error("Shopping graph failed: %s", type(error).__name__)
+                    await emit("error", {"message": "购物流程执行失败，请检查模型接口、工具调用支持和 Redis 连接后重试。"})
+                finally:
+                    await queue.put(None)
+
+            task = asyncio.create_task(execute())
+            try:
+                while True:
+                    event = await queue.get()
+                    if event is None:
+                        break
+                    name, data = event
+                    # The original JS reader expects LF separators and one JSON line.
+                    yield f"event: {name}\ndata: {encode(data)}\n\n"
+            finally:
+                if not task.done():
+                    task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
+
+        return StreamingResponse(events(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    return application
+
+
+app = create_app()

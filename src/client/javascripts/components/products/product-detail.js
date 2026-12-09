@@ -39,7 +39,7 @@ export class ProductDetail {
 
         this.setText('.product-emoji', image);
         this.setText('.product-title', product.name);
-        this.setText('.product-brand', product.brand ? `By ${product.brand}` : '');
+        this.setText('.product-brand', product.brand ? `品牌：${product.brand}` : '');
         this.setText('.category-badge', product.category);
         this.setText('.subcategory-badge', product.subCategory);
         this.setText('.type-badge', product.type);
@@ -49,8 +49,12 @@ export class ProductDetail {
         this.setText('.product-description p', product.description);
 
         const price = this.root.querySelector('.current-price');
+        const usesYuan = product.currency === 'CNY';
+        const currencyName = usesYuan ? '人民币' : '印度卢比';
         price.value = product.salePrice;
-        price.textContent = `₹${product.salePrice}`;
+        price.textContent = `${usesYuan ? '¥' : '₹'}${product.salePrice}`;
+        price.title = `价格单位：${currencyName}（${usesYuan ? 'CNY' : 'INR'}）`;
+        this.root.querySelector('.product-pricing').setAttribute('aria-label', `价格信息，单位为${currencyName}`);
 
         // What a product may not have is hidden when it is missing
         this.root.querySelector('.product-brand').hidden = !product.brand;
@@ -77,17 +81,17 @@ export class ProductDetail {
         // Show loading state
         button.disabled = true;
         icon.className = 'fas fa-spinner fa-spin';
-        label.textContent = 'Adding...';
+        label.textContent = '正在添加…';
 
         await addToCart(this.userId, this.root.querySelector('.product-info-section').dataset.productId, this.quantity.getQuantity(), {
             onSuccess: (result) => {
                 icon.className = '';
-                label.textContent = '✅ Added';
+                label.textContent = '✅ 已添加';
                 this.onAdded(result);
             },
             onError: (error) => {
                 icon.className = '';
-                label.textContent = '❌ Error';
+                label.textContent = '❌ 添加失败';
                 this.onAddFailed(error);
             }
         });

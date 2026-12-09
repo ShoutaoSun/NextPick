@@ -1,346 +1,153 @@
-# 🛒 Shopping AI Agent with LangGraph.js
+# 🛒 NextPick：Python LangGraph 中文购物助手
 
-**Redis-powered grocery shopping e-commerce app with AI shopping assistance.**
+保留现有 Handlebars、CSS 和原生 JavaScript 界面，由 **Python LangGraph + FastAPI + Redis** 提供商品查询、购物车、多轮对话和用户偏好记忆。Express 只负责页面渲染、静态资源和同源 API 转发。
 
-Redish is an AI-powered grocery shopping platform that combines Redis's speed with LangGraph's intelligent workflow orchestration. Get personalized recipe recommendations and smart product suggestions, with answers in a flash.
+这是面向学习的演示项目。当前阶段先完成 Python 迁移与中文交互，后续再增加混合召回、学习排序和个性化推荐。
 
-![App home page](./docs/screenshots/home-screen.png)
+![保留原主题的中文首页](docs/screenshots/home-screen-zh.png)
 
-## Product Features
+## 当前功能
 
-- **Vibe Shopping**: Describe a mood or occasion in everyday words, like "cozy movie night snacks" or "a light summer lunch", and get products that fit, using semantic search
-- **Product Search**: Find products by name, category, or description.
-- **Recipe Ingredients**: Ask for ingredients for any recipe and get suggested products.
-- **Product Cards**: Products the assistant finds show up as cards in the main pane next to the chat, each with an Add to cart button and a product details view.
-- **Results View**: Each answer that comes with attachments is one set of results in the main pane. The arrows step through the sets and scroll the chat to the answer each set belongs to.
-- **Smart Recommendations**: AI suggests alternatives and complementary items.
-- **Cart Management**: Add, remove, and view cart items through natural conversation.
+- 中文界面、中文聊天与执行步骤，保留原有布局、商品卡片、详情面板和结果翻页。
+- 真实模型工具调用循环：`StateGraph → 模型 → ToolNode → 模型`。
+- 商品查询、详情、购物车添加/查看/移除/清空，按钮操作和 Agent 使用同一套 Python 业务服务。
+- Redis 保存已完成的对话、商品附件、当前任务条件和用户明确保存的长期偏好；可加载历史会话。
+- 支持 OpenAI 兼容 API，以及 AWS Bedrock 提供商适配。
+- 独立的显式离线演示模式，便于没有模型 API 时验证页面与工具。
 
-## Technical features
+**当前搜索为关键词基线。** 原 TypeScript 版本的向量搜索及 Redis 云端 Agent Memory、LangCache、Context Retriever 尚未迁入；语义缓存开关暂时禁用。向量融合、训练排序和双塔推荐属于后续阶段。
 
-- **Vector Search**: Find products using AI-powered similarity search
-- **Agent Memory**: For storing conversations, summarizing long ones, and remembering shopper preferences across sessions, using Redis Agent Memory
-- **Semantic Cache**: Similar queries return instantly using Redis LangCache
-- **Multi-tool Agentic workflow**: AI agent routing and tool calling
+## 1. 准备运行环境
 
----
+需要 Node.js 24+、Python 3.11+ 和 Redis。系统自带的 Python 3.9 不适用。
 
-## Setup
-
-### Step 1: Redis database
-
-Redis stores the products, their vector embeddings and the shopping carts. It needs the JSON and Search capabilities, which Redis Cloud databases support (and Redis 8 includes).
-
-[Create a database in Redis Cloud](https://redis.io/docs/latest/operate/rc/databases/create-database), then add its connection string to your `.env` file:
+在仓库根目录执行：
 
 ```bash
-REDIS_URL="redis://default:your_password@your_redis_host:your_redis_port"
+npm install
+uv venv --python 3.13 .venv
+uv pip install --python .venv/bin/python -r python/requirements-dev.txt
 ```
 
-The Redis Agent Memory and LangCache service in Steps 2 and 3 also runs on a Redis Cloud database, and you can pick this one.
-
-### Step 2: Redis Agent Memory
-
-The app stores conversations and shopper preferences in [Redis Agent Memory](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/). Create a service in the Redis Cloud console (see the [TypeScript SDK quickstart](https://redis.io/docs/latest/develop/ai/context-engine/agent-memory/typescript-sdk-quickstart/) for the steps), then add its connection details to the `.env` file at the repo root:
+如果不使用 uv，可用已经安装的 Python 3.11+ 创建虚拟环境：
 
 ```bash
-AGENT_MEMORY_URL="your_agent_memory_endpoint"
-AGENT_MEMORY_STORE_ID="your_store_id"
-AGENT_MEMORY_API_KEY="your_agent_memory_api_key"
-# AGENT_MEMORY_NAMESPACE_ID="your_namespace_id"  # Optional: scope memories to a namespace
+python3.13 -m venv .venv
+.venv/bin/pip install -r python/requirements-dev.txt
 ```
 
-The app expects one custom memory type, `shopper_preference`, in the service (Redis Cloud console, **Memory types & extraction**, **Add type**). The memory tools in the code use these names, so keep them in step if you change them.
+`requirements-dev.txt` 包含运行依赖及契约测试依赖；仅部署运行时可安装 `python/requirements.txt`。
 
-| Setting | Value |
-|---|---|
-| Name | `shopper_preference` |
-| Description | Structured shopping preferences and dietary constraints for a shopper |
-| Extraction prompt | Extract a shopper preference only when the user explicitly states a lasting dietary restriction, allergy, food preference or dislike, or standing instruction. Ignore one-off requests and items for the current order. Include allergies and intolerances under dietary_restrictions, and include both likes and dislikes under food_preferences. |
+## 2. 配置真实模型
 
-**Custom fields:**
+首次配置时，将 `.env.example` 复制为 `.env`；已有 `.env` 时直接编辑，避免覆盖。密钥仅存放在本地 `.env`，该文件已排除版本控制及 Docker 构建上下文。
 
-| Field | Type | Description |
-|---|---|---|
-| `dietary_restrictions` | `list[str]` | Diets, allergies and intolerances, such as vegetarian, gluten-free or nut allergy |
-| `food_preferences` | `list[str]` | Cuisines, brands, organic or budget leanings, and flavors the user likes or dislikes |
-| `standing_instructions` | `list[str]` | Rules the user wants applied every time, such as "always suggest the cheaper option", "prefer family-size packs", or "keep answers short" |
+```dotenv
+APP_MODE=live
+AI_PROVIDER=openai
+OPENAI_API_KEY=填写本地密钥
+OPENAI_BASE_URL=https://api.openai.com/v1
+MODEL_NAME=gpt-4o-mini
+REDIS_URL=redis://127.0.0.1:6379/0
+SERVER_PORT=3000
+PYTHON_PORT=8000
+PYTHON_API_URL=http://127.0.0.1:8000
+```
 
+使用兼容服务时填写其实际 API 基础地址和模型名；模型必须支持聊天工具调用。缺少必填配置时，live 模式启动会直接报错。
 
-Other memory settings (suggested starting points):
+AWS Bedrock 可设置 `AI_PROVIDER=aws-bedrock`、`BEDROCK_MODEL_ID`、`BEDROCK_AWS_REGION`，并提供 AWS 凭据或 `AWS_PROFILE`。适配代码与本地测试存在，实际账号调用需单独验证。
 
-| Setting | Suggested value |
-|---|---|
-| Short-term TTL | About a week |
-| Long-term TTL | 365 days |
-| Extraction cadence | 1 minute while testing, 5 to 15 minutes in production |
-| Automatic summarization | After about 12 to 20 messages while testing, about 100 in production |
-
-### Step 3: Redis LangCache
-
-The knowledge bank, which lets similar questions reuse an earlier answer, is a semantic cache built on [Redis LangCache](https://redis.io/langcache/). Create a LangCache service in the Redis Cloud console by following [Create a LangCache service](https://redis.io/docs/latest/operate/iris/langcache/create-service/), with two things in mind:
-
-- Select **Create custom service** and, under **Attributes settings**, add a custom attribute named `userId`. The app saves each cache entry with it.
-- Copy the service key when it's shown. It's only available once, right after the service is created.
-
-Then add the service details to your `.env` file. The API base URL and cache ID are in the **Connectivity** section of the service's **Configuration** page:
+## 3. 启动
 
 ```bash
-LANGCACHE_API_KEY="your_langcache_service_key"
-LANGCACHE_API_BASE_URL="your_langcache_api_base_url"
-LANGCACHE_CACHE_ID="your_langcache_cache_id"
+npm start
 ```
 
-### Step 4: Choose an AI provider
+启动器会检查 Redis，启动 Python API，再启动保留原界面的 Express 页面服务。默认打开 [localhost:3000](http://localhost:3000)，按 Ctrl+C 停止本次启动的服务。
 
-Copy `.env.example` to `.env`, set `AI_PROVIDER`, and follow the setup for the provider you picked:
+本地 Redis 已启动时直接复用；未启动时尝试调用 `redis-server`。如果可执行文件不在 PATH，可在 `.env` 设置 `REDIS_SERVER_PATH` 为其完整路径。自动启动的本地 Redis 数据保存在忽略版本控制的 `.local-data/redis/`。
 
-| `AI_PROVIDER` | Chat model and embeddings | Guardrails | Setup |
-|---|---|---|---|
-| `openai` (default) | OpenAI `gpt-4o-mini` (change it with `MODEL_NAME`) and `text-embedding-3-small` | None | [docs/providers/openai.md](docs/providers/openai.md) |
-| `aws-bedrock` | AWS Bedrock Claude (default `global.anthropic.claude-opus-4-7`) and Titan Text Embeddings V2 | ✅ Bedrock Guardrails | [docs/providers/aws-bedrock.md](docs/providers/aws-bedrock.md) |
-
-### Step 5: Install dependencies and load sample dataset
+如需分别运行两个服务：
 
 ```bash
-cp .env.example .env       # then fill in your values
-npm run install:openai     # or: npm run install:aws-bedrock
-npm run load-products      # load the sample groceries (first time only)
+npm run start:python
+npm run start:frontend
 ```
 
-`npm run install:<provider>` installs the app and the one provider you chose. A plain `npm install` installs every provider.
+更改 Python 端口时，同时调整 `PYTHON_PORT` 和 `PYTHON_API_URL`。单独启动命令默认使用 8000，可直接运行 uvicorn 指定其他端口。
 
-If you switch providers, reload the products with `npm run load-products -- --drop`, so the stored vectors match the new provider's embeddings.
+### 使用 Docker
 
-### Step 6: Redis Context Retriever (optional)
-
-[Redis Context Retriever](https://redis.io/docs/latest/develop/ai/context-engine/context-retriever/) turns the product catalog and the shoppers' carts into search tools for the agent. With it set up, the agent uses those tools in place of its own `search_products` and `view_cart`. Without it, the agent uses its own tools.
-
-1. Get the Context Retriever API URL and an admin key from the Redis Cloud console, and add them to your `.env` file:
+安装并启动 Docker 后，在配置好 `.env` 的前提下运行：
 
 ```bash
-CONTEXT_RETRIEVER_SERVER_URL="your_context_retriever_api_url"
-CONTEXT_RETRIEVER_ADMIN_KEY="your_context_retriever_admin_key"
+docker compose up --build
 ```
 
-  The service is called `redish`. Names must be unique, so set `CONTEXT_RETRIEVER_SERVICE_NAME` if you need another one.
+Compose 包含 Redis、Python API 和页面服务。模型配置来自 `.env`，容器内使用 Compose 的 Redis；宿主机无需安装 Python 或 Redis。Docker 配置可供部署使用，本次本地验证采用原生进程。
 
-2. With the products loaded (Step 5), create the context surface. It's defined by hand from the `Product` and `UserDocument` types in [product-entity.ts](src/modules/ai/context-retriever/entities/product-entity.ts) and [cart-entity.ts](src/modules/ai/context-retriever/entities/cart-entity.ts). The script waits until the surface is active, then prints the MCP URL and an agent key:
+## 4. 验证聊天和购物车
+
+建议依次尝试：
+
+1. “帮我搜索牛奶，单件不超过100印度卢比，最多展示3种。”
+2. “把第一个商品加入购物车，数量为2。”
+3. “查看我的购物车。”
+4. “请记住，我以后更喜欢全麦食品。”
+5. 点击“新对话”，再到“记忆”页签加载此前会话。
+
+在 URL 添加 `?name=alice` 或 `?name=bob` 可切换演示购物者；各自的购物车、历史和已保存偏好独立。
+
+健康检查 [localhost:3000/api/health](http://localhost:3000/api/health) 返回 Python 后端标识、模式、模型名、目录来源、商品数量和币种，不返回密钥。
+
+## 商品与价格
+
+live 首次启动会从原 BigBasket CSV 导入默认 2000 个有效商品。界面文案与模型答复为中文，商品名称、品牌、描述保留原始数据语言，价格仍为印度卢比（₹/INR），不是人民币。首页三张固定卡片标为示例，点击“查找同类”会执行真实搜索。
+
+设置 `MAX_PRODUCTS` 可调整导入数量。已有目录不会在每次启动时重写；需要替换 Python 目录时执行以下命令，再重启应用：
 
 ```bash
-npm run setup-context-retriever
+npm run load-products
 ```
 
-3. Add the two values it printed to `.env`, and restart the app. The app logs the tools it found when it starts.
+Python 数据使用独立的 `nextpick:python:live:*` 和 `nextpick:python:demo:*` 前缀，保留原 TypeScript 数据。可通过 `PYTHON_REDIS_NAMESPACE` 调整前缀。
 
-If you lose the agent key, run `npm run setup-context-retriever -- --new-key`. It finds the service by its name and prints a new key, without changing the service. The old key keeps working until you delete it.
+## 显式离线演示
+
+在 `.env` 设置 `APP_MODE=demo`，再运行 `npm start`。该模式仍执行真实 LangGraph 与 Redis 工具，但用确定性规则规划操作，不调用大模型，也不冒充模型生成。
+
+演示模式使用独立中文样例、人民币示例价格（¥/CNY）。可以尝试“找苹果”“推荐早餐，单件不超过20元”“把第一个加入购物车”和“查看购物车”。健康检查与执行步骤会标注演示模式。
+
+## 代码与请求流程
+
+```text
+浏览器（原主题、模板与原生 JS）
+  → Express（页面渲染、静态资源、流式 API 转发）
+    → FastAPI（兼容原 JSON 与 SSE 接口）
+      → Python LangGraph（模型与工具循环）
+        → 商品/购物车业务服务 → Redis
+```
+
+- `src/views/`、`src/client/`：保留的中文界面。
+- `src/lib/python-api.ts`：同源 API 转发，逐块透传 SSE。
+- `python/nextpick/api.py`：HTTP 与 SSE 适配。
+- `python/nextpick/agent.py`：LangGraph、模型提供商与工具。
+- `python/nextpick/domain.py`：商品与购物车规则，由 API 和工具共同使用。
+- `python/nextpick/data.py`：Redis 访问与目录导入。
+- `python/tests/`：多轮流程、接口契约和真实图执行测试。
+
+会话历史当前由应用显式读写 Redis，没有额外启用 LangGraph checkpointer。模型默认读取最近30条消息，Redis保留最近200条；自动摘要和中断后恢复尚未实现。更多配置见 [Python 后端说明](python/README.md)。
+
+## 检查
 
 ```bash
-CONTEXT_RETRIEVER_MCP_URL="your_context_surface_mcp_url"
-CONTEXT_RETRIEVER_AGENT_KEY="your_context_surface_agent_key"
+npm run typecheck
+.venv/bin/python -m pytest python/tests -q
 ```
 
-The products' vector search in Context Retriever uses 1536-dimension vectors, so it works with `AI_PROVIDER="openai"` only.
+契约测试使用 fakeredis 验证实际业务代码和 LangGraph 工具循环；真实模型调用与浏览器交互需另做端到端验证。
 
+[当前架构图](docs/technical-diagrams/python-runtime.md) · [原 TypeScript 版本说明与云服务配置](docs/legacy-node-readme.md) · [贡献规范](CONTRIBUTING.md)
 
-### Step 7: Run and view the app
-
-```bash
-npm start # Starts the app
-```
-
-#### Prefer Docker?
-
-1. Run `docker compose up`
-2. Next, run `docker compose exec redish-app npm run load-products`.
-
-Open [localhost:3000](http://localhost:3000) (or whatever `SERVER_PORT` you have provided)
-
-#### Try different shoppers
-
-Add `?name=` to the URL to act as a different shopper, for example `http://localhost:3000/?name=ashwin`. Without it, you're "User".
-
-- Each shopper has their own cart and their own saved preferences, so a shopping preference you give as one shopper doesn't show up for another.
-- The browser remembers the shopper's chat session. Changing the name starts a new conversation.
-
----
-
-## Tech Stack
-
-### Core Technologies
-- **Node.js** + **Express** (Backend API)
-- **Redis** (Product store, agentic AI memory, conversational history, and semantic caching with Redis LangCache)
-- **LangGraph** (AI workflow orchestration)
-- **HTML + CSS + Vanilla JS** (Frontend)
-
-### AI Providers
-Pick one with `AI_PROVIDER`:
-- **OpenAI**: OpenAI API (`gpt-4o-mini` by default, plus `text-embedding-3-small` embeddings)
-- **AWS Bedrock**: AWS Bedrock (Claude, plus Titan Text Embeddings V2 and Guardrails)
-
----
-
-## Architecture
-
-The shopping agent is a LangGraph workflow. For every message it:
-
-1. **Checks the semantic cache** (Redis LangCache) for a similar earlier question. A hit returns the cached reply right away.
-2. **Recalls what it knows about the shopper** from Redis Agent Memory: the conversation so far and their saved preferences.
-3. **Lets the AI agent work.** The agent calls tools for recipe ingredients, product search, cart actions, cooking answers and memory lookups. The tools use the product, cart and chat services.
-4. **Finishes up.** It suggests follow-ups, caches the reply (with personal information removed) and saves the turn to Agent Memory.
-
-Redis is the storage layer for all of it: products and their embeddings (vector and keyword search), shopper's cart data, the semantic cache for knowledge base, and conversations and shopper preferences (agent memory).
-
-### Overview
-
-**Default flow using OpenAI:**
-
-![Agentic AI workflow, OpenAI](./docs/technical-diagrams/architecture-overview.png)
-
-**Flow with AWS Bedrock as the provider** (adds a "front-desk" agent and PII guardrails):
-
-![Agentic AI workflow, AWS Bedrock](./docs/technical-diagrams/architecture-overview-aws-bedrock.png)
-
-### Components and request flow
-
-![Components and request flow](./docs/technical-diagrams/component-diagram-mermaid.svg)
-
-### Request sequence
-
-
-![Request sequence](./docs/technical-diagrams/sequence-diagram-mermaid.png)
-
-### Agent graph
-
-Generated by langgraph
-
-**Default workflow with OpenAI**
-
-![Agent graph, OpenAI](./docs/technical-diagrams/agent-graph-openai.png)
-
-**Workflow with AWS Bedrock**
-
-![Agent graph, AWS Bedrock](./docs/technical-diagrams/agent-graph-aws-bedrock.png)
-
-### Project architecture
-
-```
-docs/                             # Architecture diagrams, screenshots and provider setup guides
-src/
-  ├── index.ts, config.ts         # Server and configuration (AI_PROVIDER, keys)
-  ├── client/                     # UI (chat, product cards)
-  │   ├── javascripts/                # Page scripts, components and UI logic
-  │   └── themes/                     # Stylesheets
-  ├── views/                      # Handlebars pages
-  ├── lib/                        # Shared helpers (errors)
-  ├── scripts/                    # load-products.ts, debug-config.ts
-  └── modules/
-      ├── products/               # Product Business Component
-      │   ├── api/                    # REST API endpoints
-      │   ├── domain/                 # Business logic
-      │   └── data/                   # Data access layer
-      ├── cart/                   # Everything related to Cart operations
-      │   ├── api/
-      │   ├── domain/
-      │   └── data/
-      ├── chat/                   # Chat, Agent Memory and knowledge bank features
-      │   ├── api/
-      │   ├── domain/
-      │   └── data/
-      ├── db/                     # Shared Redis client
-      └── ai/                     # Everything AI-related
-          ├── providers/          # One package per AI provider, chosen by AI_PROVIDER
-          │   ├── index.ts           # Loads the chosen provider
-          │   ├── openai/            # Chat model, embeddings, sanitizing
-          │   └── aws-bedrock/       # Same, plus guardrails
-          ├── context-retriever/  # The Context Retriever connection, its tools for the agent, and the admin API to set up the service
-          ├── workflows/agent/    # The LangGraph shopping agent
-          │   ├── tools/             # Interface layer
-          │   │   ├── shopping-tools.ts  # Products, cart and cooking-knowledge tools
-          │   │   └── memory-tools.ts    # Conversation and shopper-preference memory tools
-          │   ├── nodes.ts           # Agent logic
-          │   ├── state.ts           # Graph state
-          │   └── index.ts           # Orchestration
-          └── helpers/            # Cache rules, token usage tracking
-```
-
----
-
-## API Endpoints
-
-### Home
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/` (also `/app`) | The shopping page with the docked chat |
-
-### Chat
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/api/ai/chat` | Main chat interface for AI shopping assistant. The reply is streamed as server-sent events: `step` (what the assistant is doing), `token` (the reply text as it is written), `attachments` (structured data for the UI to render, such as the products found, as soon as it is ready), then `done` (the full reply, attachments, suggested follow-ups and token usage) |
-| `GET` | `/api/ai/chat/context` | A shopper's saved preferences, session summary and earlier sessions (`userId` and `sessionId` query parameters) |
-| `GET` | `/api/ai/chat/sessions/:sessionId` | The messages of a session, to continue it in the chat |
-
-### Products
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/products/:productId` | One product, as JSON |
-| `GET` | `/products/:productId` | The product page (HTML) |
-
-### Cart
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/api/cart/add` | Add an item to a shopper's cart |
-| `GET` | `/api/cart/:userId` | View a shopper's cart |
-| `DELETE` | `/api/cart/:userId/:productId` | Remove one item from the cart |
-| `DELETE` | `/api/cart/:userId` | Clear the cart |
-
----
-
-## Contributing
-
-Read [CONTRIBUTING.md](./CONTRIBUTING.md) for how to write code for this project.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
----
-
-## Maintainers
-
-- **Ashwin Hariharan** - [@booleanhunter](https://github.com/booleanhunter)
-
----
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](/LICENSE) file for details.
-
----
-
-## 🐞 Reporting Issues
-
-If you find a bug or have a feature request, [open an issue](https://github.com/redis-developer/shopping-ai-agent-langgraph-js-demo/issues).
-
----
-
-## Motivations
-
-This project is a learning-focused demonstration designed to help developers understand:
-
-- **AI building blocks**: embeddings and vector search, semantic caching, agent memory, and tool-calling workflows
-- **Application structure**: a layout for AI apps that keeps routes, business logic, and data access apart
-- **Integration**: Wiring AI frameworks, LLM provider (OpenAI or AWS Bedrock), Databases, and Redis Agent Memory into one working app
-
-**❌ What this project does NOT focus on:**
-
-- Complete business logic (e.g., real order systems, inventory management, payment processing)
-- Production-ready authentication/authorization
-
----
+项目保留原教学范围：订单、库存、支付、认证等业务没有扩展为生产系统。原项目维护者为 [Ashwin Hariharan](https://github.com/booleanhunter)，采用 [MIT 许可证](LICENSE)。

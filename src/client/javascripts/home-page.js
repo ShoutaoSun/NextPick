@@ -21,13 +21,12 @@ import { SessionManager } from '@components/session/session-manager.js';
 export class ShoppingApp {
     constructor() {
         this.isLoading = false;
-        this.cartCountLoaded = false;
         this.init();
     }
 
     init() {
         this.sessionManager = new SessionManager(
-            () => this.handleNewChat()
+            (session) => this.handleNewChat(session)
         );
 
         const session = this.sessionManager.initializeSession();
@@ -35,6 +34,7 @@ export class ShoppingApp {
         this.sessionId = session.sessionId;
 
         this.cartCount = new CartCount(CSS_SELECTORS.CART_COUNT);
+        this.cartCount.load(this.userId);
         this.cartButton = new CartButton(
             (result) => this.handleCartSuccess(result),
             (error) => this.handleCartError(error)
@@ -93,6 +93,7 @@ export class ShoppingApp {
         if (this.isLoading) return;
 
         this.isLoading = true;
+        document.getElementById('new-chat').disabled = true;
         this.chatWindow.clearSuggestedFollowUps();
         this.chatWindow.addMessage(message, 'user');
         this.chatWindow.showTypingIndicator();
@@ -121,10 +122,7 @@ export class ShoppingApp {
                 }
                 this.chatWindow.showSuggestedFollowUps(chatMessage.suggestedFollowUps);
 
-                if (chatMessage.attachments?.length && !this.cartCountLoaded) {
-                    this.cartCount.load(this.userId);
-                    this.cartCountLoaded = true;
-                }
+                this.cartCount.load(this.userId);
             },
             onError: (error) => {
                 console.error('Error sending message:', error);
@@ -134,6 +132,7 @@ export class ShoppingApp {
         });
 
         this.isLoading = false;
+        document.getElementById('new-chat').disabled = false;
     }
 
     async handleProductAction(productId, buttonElement) {
@@ -146,7 +145,7 @@ export class ShoppingApp {
     }
 
     handleCartError(error) {
-        NotificationSystem.error('Failed to add to cart. Please try again.');
+        NotificationSystem.error('加入购物车失败，请稍后重试。');
     }
 
     async loadSession(sessionId) {
@@ -173,7 +172,7 @@ export class ShoppingApp {
                 });
             } catch (error) {
                 console.error('Error loading the session:', error);
-                NotificationSystem.error('Could not load that session. Please try again.');
+                NotificationSystem.error('无法加载该会话，请稍后重试。');
                 return;
             }
         }
@@ -181,28 +180,26 @@ export class ShoppingApp {
         this.contextPanel.showChat();
     }
 
-    handleNewChat() {
+    handleNewChat(session) {
+        this.userId = session.userId;
+        this.sessionId = session.sessionId;
+        this.chatWindow.clear();
         this.chatWindow.showNewChatMessage();
         this.resultsView.clear();
+        this.contextPanel.showChat();
     }
 
     handleMainSearch(query) {
-        this.chatInput.setValue(`Find ${query}`);
-        this.sendMessage(`Find ${query}`);
+        this.chatInput.setValue(`帮我找${query}`);
+        this.sendMessage(`帮我找${query}`);
     }
 
     handleProductCardAction(productName, categoryName) {
         if (categoryName) {
-            this.chatInput.setValue(`Show me products in ${categoryName}`);
+            this.chatInput.setValue(`帮我找${categoryName}类商品`);
             this.chatInput.focus();
         } else if (productName) {
-            NotificationSystem.show(`${productName} added to cart! 🛒`);
-
-            const cartCountElement = document.querySelector(CSS_SELECTORS.CART_COUNT);
-            if (cartCountElement) {
-                const currentCount = parseInt(cartCountElement.textContent) || 0;
-                cartCountElement.textContent = currentCount + 1;
-            }
+            this.sendMessage(`帮我找${productName}`);
         }
     }
 }

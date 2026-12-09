@@ -19,8 +19,9 @@ export class SessionManager {
     }
 
     createNewChat() {
+        const session = this.sessionService.startNewSession();
         if (this.onNewChat) {
-            this.onNewChat();
+            this.onNewChat(session);
         }
     }
 

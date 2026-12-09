@@ -90,7 +90,7 @@ export class ResultsView {
     render() {
         const { question, attachments } = this.resultSets[this.activeIndex];
 
-        this.title.textContent = `Results for “${question}”`;
+        this.title.textContent = `“${question}”的商品结果`;
         // With only one set there is nothing to step through
         this.pager.hidden = this.resultSets.length < 2;
         this.position.textContent = `${this.activeIndex + 1} / ${this.resultSets.length}`;

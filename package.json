@@ -26,8 +26,10 @@
     }
   },
   "scripts": {
-    "start": "node src/index.ts",
-    "load-products": "node src/scripts/load-products.ts",
+    "start": "node scripts/start.mjs",
+    "start:frontend": "node src/index.ts",
+    "start:python": ".venv/bin/python -m uvicorn nextpick.api:app --app-dir python --host 127.0.0.1 --port 8000",
+    "load-products": "cd python && ../.venv/bin/python -m nextpick.load_products",
     "setup-context-retriever": "node src/scripts/setup-context-retriever.ts",
     "debug-config": "node src/scripts/debug-config.ts",
     "typecheck": "tsc --noEmit",

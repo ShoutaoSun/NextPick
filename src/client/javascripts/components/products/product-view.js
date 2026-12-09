@@ -31,7 +31,7 @@ export class ProductView {
             this.productDetail.fill(await fetchProduct(productSummary.id), productSummary.image);
         } catch (error) {
             console.error('Error loading the product:', error);
-            NotificationSystem.error('Could not load that product. Please try again.');
+            NotificationSystem.error('无法加载该商品，请稍后重试。');
             return;
         }
 

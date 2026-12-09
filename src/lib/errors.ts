@@ -90,7 +90,7 @@ export function handleError(error: Error, req: Request, res: Response, next: Nex
             success: false,
             error: process.env.NODE_ENV === 'development'
                 ? error.message
-                : "We couldn't complete this action. Please try again in a bit. If the problem persists, contact the maintainer for help."
+                : "操作未能完成，请稍后重试；如问题持续，请联系维护者。"
         });
 
     } catch (handlerError) {
@@ -98,7 +98,7 @@ export function handleError(error: Error, req: Request, res: Response, next: Nex
         console.error('Error in error handler:', handlerError);
         res.status(HttpStatusCode.INTERNAL_SERVER_ERROR).json({
             success: false,
-            error: "We couldn't complete this action. Please try again in a bit. If the problem persists, contact the maintainer for help."
+            error: "操作未能完成，请稍后重试；如问题持续，请联系维护者。"
         });
     }
 }

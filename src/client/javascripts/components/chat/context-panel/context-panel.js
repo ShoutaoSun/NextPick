@@ -67,11 +67,11 @@ export class ContextPanel {
         const item = document.getElementById(DOM_IDS.CONTEXT_SESSION_TEMPLATE).content.firstElementChild.cloneNode(true);
         const button = item.querySelector('.context-session');
 
-        item.querySelector('.context-session-title').textContent = session.title || 'Empty session';
+        item.querySelector('.context-session-title').textContent = session.title || '空白会话';
         if (session.startedAt) {
             const time = item.querySelector('.context-session-time');
             time.dateTime = session.startedAt;
-            time.textContent = new Date(session.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+            time.textContent = new Date(session.startedAt).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
         }
         button.classList.toggle('current', session.sessionId === currentSessionId);
         button.addEventListener('click', () => this.onSessionSelect(session.sessionId));

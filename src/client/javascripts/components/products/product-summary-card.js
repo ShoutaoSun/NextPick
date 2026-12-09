@@ -11,11 +11,15 @@ export function createProductSummaryCard(onProductAction, onProductOpen) {
         const card = document.getElementById(DOM_IDS.PRODUCT_CARD_TEMPLATE).content.firstElementChild.cloneNode(true);
         card.querySelector('.product-image').textContent = product.image;
         card.querySelector('.product-name').textContent = product.name;
-        card.querySelector('.product-name').href = `/products/${product.id}`;
+        const shopperName = new URLSearchParams(window.location.search).get('name');
+        const shopperQuery = shopperName ? `?${new URLSearchParams({ name: shopperName })}` : '';
+        card.querySelector('.product-name').href = `/products/${encodeURIComponent(product.id)}${shopperQuery}`;
         card.querySelector('.product-card-rating').textContent = product.rating ? `⭐ ${product.rating}` : '';
         const price = card.querySelector('.price');
+        const usesYuan = product.currency === 'CNY';
         price.value = product.price;
-        price.textContent = `₹${product.price}`;
+        price.textContent = `${usesYuan ? '¥' : '₹'}${product.price}`;
+        price.title = `价格单位：${usesYuan ? '人民币（CNY）' : '印度卢比（INR）'}`;
 
         card.querySelector('.add-btn').addEventListener('click', async (event) => {
             await onProductAction?.(product.id, event.currentTarget);

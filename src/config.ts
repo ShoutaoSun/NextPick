@@ -5,6 +5,7 @@ const aiProvider = process.env.AI_PROVIDER || 'openai';
 
 const CONFIG = {
     serverPort: process.env.SERVER_PORT || 3000,
+    pythonApiUrl: process.env.PYTHON_API_URL || 'http://127.0.0.1:8000',
     nodeEnv: process.env.NODE_ENV || 'development',
     redisUrl: process.env.REDIS_URL || 'redis://127.0.0.1:6379',
 
@@ -52,31 +53,11 @@ const CONFIG = {
     appName: process.env.APP_NAME,
 
     // Used for the GitHub links in the pages. Set GITHUB_URL if you run your own fork.
-    githubUrl: process.env.GITHUB_URL || 'https://github.com/redis-developer/shopping-ai-agent-langgraph-js-demo',
+    githubUrl: process.env.GITHUB_URL || 'https://github.com/ShoutaoSun/NextPick',
 };
 
-// The environment variables each AI provider needs
-const REQUIRED_BY_PROVIDER: Record<string, Record<string, string | undefined>> = {
-    'openai': {
-        OPENAI_API_KEY: CONFIG.openai.apiKey,
-    },
-    'aws-bedrock': {
-        BEDROCK_AWS_ACCESS_KEY_ID: CONFIG.awsBedrock.accessKeyId,
-        BEDROCK_AWS_SECRET_ACCESS_KEY: CONFIG.awsBedrock.secretAccessKey,
-        BEDROCK_CONVERSATION_GUARDRAIL_ID: CONFIG.awsBedrock.conversationGuardrailId,
-        BEDROCK_CACHE_GUARDRAIL_ID: CONFIG.awsBedrock.cacheGuardrailId,
-        BEDROCK_GUARDRAIL_VERSION: CONFIG.awsBedrock.guardrailVersion,
-    },
-};
-
-if (!REQUIRED_BY_PROVIDER[aiProvider]) {
-    throw new Error(`Unknown AI_PROVIDER "${aiProvider}". Use one of: ${Object.keys(REQUIRED_BY_PROVIDER).join(', ')}`);
-}
-
-for (const [name, value] of Object.entries(REQUIRED_BY_PROVIDER[aiProvider])) {
-    if (!value) {
-        console.warn(`Warning: ${name} is not defined. AI_PROVIDER=${aiProvider} needs it.`);
-    }
-}
+// The Python backend validates model credentials. The page server also works in
+// explicit demo mode without model keys. Legacy provider settings above remain
+// available to the original TypeScript modules kept as migration references.
 
 export default CONFIG;

@@ -17,14 +17,17 @@ export async function addToCart(userId, productId, quantity = 1, options = {}) {
         const result = await res.json();
 
         if (!result.success) {
-            throw new Error(result.error || 'Failed to add to cart');
+            throw new Error(result.error || '加入购物车失败');
         }
 
         onSuccess?.(result);
 
     } catch (err) {
         console.error('Failed to add to cart:', err);
-        onError?.(err);
+        const publicError = err instanceof TypeError || err instanceof SyntaxError
+            ? new Error('无法连接购物车服务，请稍后重试。')
+            : err;
+        onError?.(publicError);
     }
 }
 

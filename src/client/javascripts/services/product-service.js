@@ -8,7 +8,7 @@ export async function fetchProduct(productId) {
     const result = await res.json();
 
     if (!res.ok || !result.success) {
-        throw new Error(result.error || 'Failed to load the product');
+        throw new Error(result.error || '加载商品失败');
     }
 
     return result.product;

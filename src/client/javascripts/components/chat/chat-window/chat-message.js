@@ -23,16 +23,27 @@ export class ChatMessage {
         const usage = this.usage || {};
         const totalTokens = usage.totalTokens || 0;
 
+        const detailLabels = {
+            audio: '音频词元',
+            text: '文本词元',
+            image: '图像词元',
+            reasoning: '推理词元',
+            cache_read: '缓存读取词元',
+            cache_creation: '缓存写入词元',
+            cached_tokens: '缓存词元',
+            accepted_prediction_tokens: '已采纳预测词元',
+            rejected_prediction_tokens: '未采纳预测词元',
+        };
         const detailRows = (counts) => Object.entries(counts || {})
-            .map(([name, value]) => [`${name.charAt(0).toUpperCase()}${name.slice(1).replace(/_/g, ' ')}`, value.toLocaleString()]);
+            .map(([name, value]) => [detailLabels[name] || '其他词元明细', value.toLocaleString('zh-CN')]);
 
         const rows = [
-            ['Response time', `${this.responseTime.toFixed(3)}s`],
-            ['Input tokens', (usage.inputTokens || 0).toLocaleString()],
+            ['响应时间', `${this.responseTime.toFixed(3)} 秒`],
+            ['输入词元', (usage.inputTokens || 0).toLocaleString('zh-CN')],
             ...detailRows(usage.inputTokenDetails),
-            ['Output tokens', (usage.outputTokens || 0).toLocaleString()],
+            ['输出词元', (usage.outputTokens || 0).toLocaleString('zh-CN')],
             ...detailRows(usage.outputTokenDetails),
-            ['Total tokens', totalTokens.toLocaleString()]
+            ['词元总数', totalTokens.toLocaleString('zh-CN')]
         ];
 
         const responseInfo = document.getElementById(DOM_IDS.RESPONSE_INFO_TEMPLATE).content.firstElementChild.cloneNode(true);
@@ -42,7 +53,7 @@ export class ChatMessage {
         const list = responseInfo.querySelector('ul');
         rows.forEach(([label, value]) => {
             const item = document.createElement('li');
-            item.textContent = `${label}: ${value}`;
+            item.textContent = `${label}：${value}`;
             list.appendChild(item);
         });
 

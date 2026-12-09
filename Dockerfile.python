@@ -1,0 +1,9 @@
+FROM python:3.13-slim
+WORKDIR /app
+COPY python/requirements.txt ./python/requirements.txt
+RUN pip install --no-cache-dir -r python/requirements.txt
+COPY python ./python
+COPY src/modules/products/data/bigbasket-products.csv ./src/modules/products/data/bigbasket-products.csv
+ENV PYTHONPATH=/app/python
+EXPOSE 8000
+CMD ["python", "-m", "uvicorn", "nextpick.api:app", "--host", "0.0.0.0", "--port", "8000"]

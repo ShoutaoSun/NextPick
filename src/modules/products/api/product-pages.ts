@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getProductById, getProductImage } from '../domain/product-service.ts';
+import { requestPython } from '../../../lib/python-api.ts';
 import CONFIG from '#config';
 import { HttpStatusCode } from '#lib/errors';
 
@@ -10,11 +10,16 @@ router.get('/:productId', async function(req, res, next) {
 	const { productId } = req.params;
 	
 	try {
-		const product = await getProductById(productId);
+		const upstream = await requestPython(`/api/products/${encodeURIComponent(productId)}`);
+		if (!upstream.ok && upstream.status !== 404) {
+			throw new Error('商品服务暂时不可用');
+		}
+		const result = await upstream.json();
+		const product = result.product;
 		
 		if (!product) {
 			return res.status(HttpStatusCode.NOT_FOUND).render('error', { 
-				message: 'Product not found',
+				message: '未找到该商品',
 				error: { status: HttpStatusCode.NOT_FOUND }
 			});
 		}
@@ -22,12 +27,12 @@ router.get('/:productId', async function(req, res, next) {
 		res.render('product', { 
 			appName: CONFIG.appName || 'Redish',
 			product: product,
-			productImage: getProductImage(product.category)
+			productImage: product.image || '🛒'
 		});
 	} catch (error) {
 		console.error('Error loading product page:', error);
 		res.status(HttpStatusCode.INTERNAL_SERVER_ERROR).render('error', {
-			message: 'Failed to load product',
+				message: '商品加载失败，请稍后重试',
 			error: { status: HttpStatusCode.INTERNAL_SERVER_ERROR }
 		});
 	}

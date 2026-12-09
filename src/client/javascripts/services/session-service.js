@@ -3,25 +3,37 @@ export class SessionService {
     constructor() {
         this.sessionId = null;
         this.userId = null;
+        this.userName = null;
     }
 
     initialize() {
         const urlParams = new URLSearchParams(window.location.search);
-        const userName = urlParams.get('name') || 'User';
+        const userName = urlParams.get('name') || '访客';
+        this.userName = userName;
 
         const usernameDisplay = document.getElementById('username-display');
         if (usernameDisplay) {
-            usernameDisplay.textContent = `Hello, ${userName}`;
+            usernameDisplay.textContent = `你好，${userName}`;
         }
 
         // Every page load is a new conversation. An earlier one is picked from the Context tab.
-        this.sessionId = `${userName.toLowerCase()}-${Date.now()}`;
-        this.userId = userName.toLowerCase();
+        this.userId = (urlParams.get('name') || 'user').toLowerCase();
+
+        const homeLink = document.querySelector('.site-logo a');
+        if (homeLink && urlParams.has('name')) {
+            homeLink.href = `/app?${new URLSearchParams({ name: userName })}`;
+        }
+
+        return this.startNewSession();
+    }
+
+    startNewSession() {
+        this.sessionId = `${this.userId}-${crypto.randomUUID()}`;
 
         return {
             userId: this.userId,
             sessionId: this.sessionId,
-            userName
+            userName: this.userName
         };
     }
 

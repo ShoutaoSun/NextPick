@@ -51,7 +51,7 @@ export class TypingIndicator {
         }
         if (durationMs !== undefined) {
             const duration = task.querySelector('.task-duration');
-            duration.textContent = `${durationMs} ms`;
+            duration.textContent = `${durationMs.toLocaleString('zh-CN')} 毫秒`;
             duration.dateTime = `PT${durationMs / 1000}S`;
         }
     }

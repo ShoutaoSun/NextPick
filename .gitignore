@@ -1,0 +1,16 @@
+node_modules/
+.venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.playwright-cli/
+.artifacts/
+.local-data/
+.local-tools/
+.DS_Store
+dump.rdb
+*.log
