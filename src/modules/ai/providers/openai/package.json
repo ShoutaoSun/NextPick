@@ -6,6 +6,6 @@
   "main": "index.ts",
   "dependencies": {
     "@langchain/openai": "^1.8.4",
-    "openai": "7.57.0"
+    "openai": "7.75.0"
   }
 }

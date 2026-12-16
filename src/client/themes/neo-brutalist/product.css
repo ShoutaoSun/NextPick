@@ -72,14 +72,14 @@
 }
 
 .product-title {
-    font-family: var(--font-display);
-    font-size: 3rem;
-    font-weight: 400;
+    font-family: var(--font-sans);
+    font-size: 2.5rem;
+    font-weight: 600;
     color: var(--dark);
     margin: 0 0 0.5rem 0;
     text-transform: uppercase;
-    letter-spacing: 2px;
-    line-height: 1;
+    letter-spacing: var(--text-spacing);
+    line-height: 1.3;
 }
 
 .product-brand {
@@ -89,7 +89,7 @@
     color: var(--text);
     margin: 0 0 1rem 0;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: var(--text-spacing);
 }
 
 /* Product Badges */
@@ -110,7 +110,7 @@
     font-weight: 700;
     font-size: 0.8rem;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: var(--text-spacing);
     box-shadow: var(--shadow);
 }
 
@@ -141,10 +141,10 @@
 
 .rating-text {
     font-family: var(--font-sans);
-    font-weight: 900;
+    font-weight: 600;
     color: var(--dark);
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: var(--text-spacing);
 }
 
 /* Pricing */
@@ -184,10 +184,10 @@
     padding: 0.5rem 1rem;
     border: var(--border);
     font-family: var(--font-sans);
-    font-weight: 900;
+    font-weight: 600;
     font-size: 0.9rem;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: var(--text-spacing);
     box-shadow: var(--shadow);
 }
 
@@ -197,11 +197,11 @@
     padding: 1rem;
     border: var(--border);
     font-family: var(--font-sans);
-    font-weight: 900;
+    font-weight: 600;
     font-size: 1.1rem;
     text-align: center;
     text-transform: uppercase;
-    letter-spacing: 2px;
+    letter-spacing: var(--text-spacing);
     box-shadow: var(--shadow);
     animation: pulse 2s infinite;
 }
@@ -220,13 +220,13 @@
     padding: 2rem;
 
     & h3 {
-        font-family: var(--font-display);
+        font-family: var(--font-sans);
         font-size: 1.5rem;
-        font-weight: 400;
+        font-weight: 600;
         color: var(--dark);
         margin: 0 0 1rem 0;
         text-transform: uppercase;
-        letter-spacing: 2px;
+        letter-spacing: var(--text-spacing);
     }
 
     & p {
@@ -253,12 +253,12 @@
     & label {
         display: block;
         font-family: var(--font-sans);
-        font-weight: 900;
+        font-weight: 600;
         font-size: 0.9rem;
         color: var(--dark);
         margin-bottom: 1rem;
         text-transform: uppercase;
-        letter-spacing: 1px;
+        letter-spacing: var(--text-spacing);
     }
 }
 
@@ -277,7 +277,7 @@
     height: 50px;
     font-family: var(--font-sans);
     font-size: 1.5rem;
-    font-weight: 900;
+    font-weight: 600;
     cursor: pointer;
     box-shadow: var(--shadow);
     transition: var(--transition);
@@ -302,7 +302,7 @@
     border: var(--border);
     font-family: var(--font-sans);
     font-size: 1.2rem;
-    font-weight: 900;
+    font-weight: 600;
     color: var(--dark);
 }
 
@@ -316,7 +316,7 @@
     font-weight: 700;
     font-size: 1.1rem;
     text-transform: uppercase;
-    letter-spacing: 2px;
+    letter-spacing: var(--text-spacing);
     cursor: pointer;
     box-shadow: var(--shadow);
     transition: var(--transition);
@@ -366,11 +366,11 @@
     }
 
     & strong {
-        font-weight: 900;
+        font-weight: 600;
         color: var(--text);
         margin-right: 0.5rem;
         text-transform: uppercase;
-        letter-spacing: 1px;
+        letter-spacing: var(--text-spacing);
     }
 }
 

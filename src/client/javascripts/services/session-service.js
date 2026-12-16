@@ -8,12 +8,13 @@ export class SessionService {
 
     initialize() {
         const urlParams = new URLSearchParams(window.location.search);
-        const userName = urlParams.get('name') || '访客';
+        const userName = urlParams.get('name') || '';
         this.userName = userName;
 
         const usernameDisplay = document.getElementById('username-display');
         if (usernameDisplay) {
-            usernameDisplay.textContent = `你好，${userName}`;
+            usernameDisplay.textContent = userName;
+            usernameDisplay.closest('.user-info').hidden = !userName.trim();
         }
 
         // Every page load is a new conversation. An earlier one is picked from the Context tab.

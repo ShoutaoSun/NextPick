@@ -43,88 +43,54 @@ body.chat-page {
 /* Hero Section */
 .hero-section {
     background: var(--white);
-    padding: 3rem 2rem;
+    padding: clamp(2.75rem, 7cqi, 5rem) clamp(1rem, 4cqi, 2rem) 2.5rem;
     text-align: center;
     margin-bottom: 2rem;
 }
 
 .hero-content h2 {
-    font-family: var(--font-display);
-    font-size: 3rem;
-    margin-bottom: 1rem;
-    font-weight: 400;
-    color: var(--dark);
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    line-height: 1.1;
+    font-family: var(--font-sans);
+    font-size: clamp(1.5rem, 7.7cqi, 2.875rem);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.015em;
+    color: var(--hero-ink);
 }
 
 .hero-content p {
-    font-family: var(--font-sans);
-    font-size: 1.2rem;
-    margin-bottom: 2rem;
-    font-weight: 600;
-    color: var(--dark);
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    margin-top: 0.875rem;
+    font-size: clamp(0.9rem, 2.4cqi, 1.0625rem);
+    line-height: 1.75;
+    letter-spacing: 0.035em;
+    text-wrap: balance;
+    color: var(--hero-muted);
 }
 
-.hero-features {
-    list-style: none;
-    display: flex;
-    justify-content: center;
-    gap: 2rem;
-    flex-wrap: wrap;
-}
-
-.feature {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: var(--accent);
-    color: var(--dark);
-    padding: 1rem 2rem;
-    border: var(--border);
-    font-family: var(--font-sans);
-    font-weight: 700;
-    font-size: 0.9rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    /* box-shadow: var(--shadow); */
-    transition: var(--transition);
-}
-
-/* Search, below the hero's features. The field and the button are one box. It sends the query to the chat. */
 .search-bar {
     display: flex;
     max-width: 640px;
-    margin: 3rem auto 0;
+    margin: 2rem auto 0;
+    padding: 0.375rem;
     background: var(--white);
-    border: var(--border);
-    box-shadow: var(--shadow-hover-medium);
-    transition: var(--transition);
+    border: var(--border-medium);
+    border-radius: 1rem;
+    box-shadow: var(--hero-shadow);
 
     &:focus-within {
-        box-shadow: var(--shadow-hover);
-        transform: translate(-2px, -2px);
+        outline: 2px solid var(--hero-accent);
+        outline-offset: 3px;
     }
 }
 
 .main-search {
     flex: 1;
     min-width: 0;
-    padding: 1.1rem 1.5rem;
+    padding: 0.85rem 1rem;
     background: transparent;
     border: none;
     outline: none;
-    font-family: var(--font-sans);
-    font-size: 1.1rem;
-    font-weight: 700;
+    font-size: 1rem;
     color: var(--dark);
-
-    &::placeholder {
-        text-transform: uppercase;
-    }
 }
 
 .search-btn {
@@ -132,25 +98,23 @@ body.chat-page {
     align-items: center;
     gap: 0.5rem;
     padding: 0 1.75rem;
-    background: var(--primary);
+    background: var(--hero-accent);
     border: none;
-    border-left: var(--border);
+    border-radius: 0.625rem;
     color: var(--white);
     cursor: pointer;
-    font-family: var(--font-sans);
     font-size: 1rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    transition: var(--transition);
+    font-weight: 600;
+    letter-spacing: var(--text-spacing);
+    transition: background-color 0.15s ease;
 
     &:hover {
-        background: var(--secondary);
+        background: var(--hero-ink);
     }
 
     &:focus-visible {
-        outline: 3px solid var(--dark);
-        outline-offset: -8px;
+        outline: 2px solid var(--white);
+        outline-offset: -5px;
     }
 }
 
@@ -162,14 +126,14 @@ body.chat-page {
 }
 
 .categories-section h3, .featured-section h3 {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
+    font-family: var(--font-sans);
+    font-size: 2rem;
     text-align: center;
     margin-bottom: 2rem;
     color: var(--dark);
-    font-weight: 400;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 2px;
+    letter-spacing: var(--text-spacing);
 }
 
 .categories-grid {
@@ -212,10 +176,10 @@ body.chat-page {
     & span {
         font-family: var(--font-sans);
         font-size: 0.9rem;
-        font-weight: 700;
+        font-weight: 600;
         color: var(--dark);
         text-transform: uppercase;
-        letter-spacing: 1px;
+        letter-spacing: var(--text-spacing);
         transition: color 0.1s ease;
     }
 
@@ -251,17 +215,17 @@ body.chat-page {
     min-width: 3.5rem;
     text-align: center;
     font-family: var(--font-sans);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--dark);
 }
 
 .results-title {
     flex: 1;
     min-width: 0;
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-size: 2rem;
-    font-weight: 400;
-    letter-spacing: 1px;
+    font-weight: 600;
+    letter-spacing: var(--text-spacing);
     color: var(--dark);
     white-space: nowrap;
     overflow: hidden;
@@ -305,10 +269,10 @@ body.chat-page {
     color: var(--dark);
     padding: 0.5rem 1rem;
     font-family: var(--font-sans);
-    font-weight: 700;
+    font-weight: 600;
     font-size: 0.8rem;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: var(--text-spacing);
     cursor: pointer;
     box-shadow: var(--shadow);
     transition: var(--transition);
@@ -327,10 +291,6 @@ body.chat-page {
 
 /* Responsive */
 @media (max-width: 768px) {
-    .hero-content h2 {
-        font-size: 2rem;
-    }
-
     .categories-grid {
         grid-template-columns: repeat(2, 1fr);
     }
@@ -347,7 +307,6 @@ body.chat-page {
     .canvas {
         overflow: visible;
     }
-
 }
 
 @media (max-width: 480px) {
@@ -367,14 +326,5 @@ body.chat-page {
 
     .categories-grid {
         grid-template-columns: 1fr;
-    }
-
-    .hero-features {
-        flex-direction: column;
-        gap: 1rem;
-    }
-
-    .feature {
-        justify-content: center;
     }
 }

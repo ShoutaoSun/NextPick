@@ -25,7 +25,7 @@ router.get('/:productId', async function(req, res, next) {
 		}
 
 		res.render('product', { 
-			appName: CONFIG.appName || 'Redish',
+			appName: CONFIG.appName || 'NextPick',
 			product: product,
 			productImage: product.image || '🛒'
 		});
