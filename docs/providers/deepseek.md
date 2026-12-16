@@ -1,6 +1,6 @@
-# OpenAI provider
+# DeepSeek provider
 
-Use OpenAI for the chat model and embeddings. This is the default (`AI_PROVIDER="openai"`).
+Use DeepSeek for the chat model and embeddings. This is the default (`AI_PROVIDER="openai"`).
 
 | What | Default |
 |---|---|
@@ -18,8 +18,8 @@ The code and dependencies are in [`src/modules/ai/providers/openai/`](../../src/
 
    ```bash
    AI_PROVIDER="openai"
-   OPENAI_API_KEY="your_openai_api_key"
-   MODEL_NAME="gpt-4o-mini"
+   OPENAI_API_KEY="your_deepseek_api_key"
+   MODEL_NAME="deepseek-flash"
    ```
 
 3. Install the app and this provider:

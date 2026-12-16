@@ -1,10 +1,4 @@
-# 🛒 NextPick：Python LangGraph 中文购物助手
-
-保留现有 Handlebars、CSS 和原生 JavaScript 界面，由 **Python LangGraph + FastAPI + Redis** 提供商品查询、购物车、多轮对话和用户偏好记忆。Express 只负责页面渲染、静态资源和同源 API 转发。
-
-这是面向学习的演示项目。当前阶段先完成 Python 迁移与中文交互，后续再增加混合召回、学习排序和个性化推荐。
-
-![保留原主题的中文首页](docs/screenshots/home-screen-zh.png)
+# 🛒 NextPick: 面向个性化购物决策的智能导购助手
 
 ## 当前功能
 
@@ -147,7 +141,3 @@ npm run typecheck
 ```
 
 契约测试使用 fakeredis 验证实际业务代码和 LangGraph 工具循环；真实模型调用与浏览器交互需另做端到端验证。
-
-[当前架构图](docs/technical-diagrams/python-runtime.md) · [原 TypeScript 版本说明与云服务配置](docs/legacy-node-readme.md) · [贡献规范](CONTRIBUTING.md)
-
-项目保留原教学范围：订单、库存、支付、认证等业务没有扩展为生产系统。原项目维护者为 [Ashwin Hariharan](https://github.com/booleanhunter)，采用 [MIT 许可证](LICENSE)。
