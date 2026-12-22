@@ -4,7 +4,7 @@ import asyncio
 from contextlib import asynccontextmanager, suppress
 import logging
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -94,7 +94,9 @@ def create_app(settings=None, redis_client=None, model=None):
 
     @application.get("/api/cart/{user_id}")
     async def cart(user_id: str, request: Request):
-        return await request.app.state.service.cart(user_id)
+        result = await request.app.state.service.cart(user_id)
+        result["currency"] = "CNY" if request.app.state.settings.app_mode == "demo" else "INR"
+        return result
 
     @application.delete("/api/cart/{user_id}/{product_id}")
     async def remove_cart(user_id: str, product_id: str, request: Request):
@@ -105,8 +107,8 @@ def create_app(settings=None, redis_client=None, model=None):
         return await request.app.state.service.clear_cart(user_id)
 
     @application.get("/api/ai/chat/context")
-    async def context(userId: str, sessionId: str, request: Request):
-        return await request.app.state.repository.context(userId, sessionId)
+    async def context(userId: str, sessionId: str, request: Request, offset: int = Query(0, ge=0)):
+        return await request.app.state.repository.context(userId, sessionId, offset)
 
     @application.get("/api/ai/chat/sessions/{session_id}")
     async def session(session_id: str, request: Request):

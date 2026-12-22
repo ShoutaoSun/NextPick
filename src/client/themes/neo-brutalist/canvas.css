@@ -40,76 +40,96 @@ body.chat-page {
     }
 }
 
-/* Hero Section */
+/* Market masthead. Size to the shopping column, excluding the chat panel. */
 .hero-section {
-    background: var(--white);
-    padding: clamp(2.75rem, 7cqi, 5rem) clamp(1rem, 4cqi, 2rem) 2.5rem;
-    text-align: center;
+    background: var(--paper);
+    padding: clamp(1.25rem, 3cqi, 2rem) 7.5cqi clamp(1.5rem, 3.5cqi, 2.25rem);
+    border-bottom: 1px solid #e8e3d6;
     margin-bottom: 2rem;
 }
 
-.hero-content h2 {
-    font-family: var(--font-sans);
-    font-size: clamp(1.5rem, 7.7cqi, 2.875rem);
-    font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: 0.015em;
-    color: var(--hero-ink);
+.hero-content {
+    max-width: 48rem;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 55% 45%;
+    align-items: center;
+    row-gap: clamp(1.125rem, 2.75cqi, 1.625rem);
 }
 
-.hero-content p {
-    margin-top: 0.875rem;
-    font-size: clamp(0.9rem, 2.4cqi, 1.0625rem);
-    line-height: 1.75;
-    letter-spacing: 0.035em;
-    text-wrap: balance;
-    color: var(--hero-muted);
+.hero-content h2 {
+    justify-self: center;
+    font: 600 clamp(1.5rem, 6.2cqi, 3.625rem)/1.42 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'SimSun', serif;
+    letter-spacing: 0.06em;
+    color: var(--market-ink);
+    white-space: nowrap;
+
+    & span {
+        display: block;
+        margin-left: 0.94em;
+        position: relative;
+    }
+
+    & span::after {
+        content: '';
+        position: absolute;
+        bottom: -0.08em;
+        right: 0;
+        width: 52%;
+        height: 0.22em;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 14'%3E%3Cpath fill='%23da402b' d='M1 10Q54 -3 135 3L139 6Q68 3 4 13Z M29 13Q87 5 122 9Q75 9 29 13Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+}
+
+.market-tote {
+    justify-self: center;
+    width: 88%;
+    height: auto;
 }
 
 .search-bar {
+    grid-column: 1 / -1;
     display: flex;
-    max-width: 640px;
-    margin: 2rem auto 0;
-    padding: 0.375rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.375rem 0.375rem 0.375rem 1.2rem;
+    border-radius: 2rem;
     background: var(--white);
-    border: var(--border-medium);
-    border-radius: 1rem;
-    box-shadow: var(--hero-shadow);
+    border: 1px solid #b6bcb1;
+    color: var(--market-ink);
+    box-shadow: 0 3px 0 #1939300a;
 
     &:focus-within {
-        outline: 2px solid var(--hero-accent);
-        outline-offset: 3px;
+        outline: 2px solid var(--market-ink);
+        outline-offset: 2px;
     }
 }
 
 .main-search {
     flex: 1;
     min-width: 0;
-    padding: 0.85rem 1rem;
+    height: 2.75rem;
     background: transparent;
     border: none;
     outline: none;
     font-size: 1rem;
-    color: var(--dark);
+    color: inherit;
 }
 
 .search-btn {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0 1.75rem;
-    background: var(--hero-accent);
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    background: #d63d27;
     border: none;
-    border-radius: 0.625rem;
+    border-radius: 50%;
     color: var(--white);
     cursor: pointer;
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: var(--text-spacing);
     transition: background-color 0.15s ease;
 
     &:hover {
-        background: var(--hero-ink);
+        background: var(--market-ink);
     }
 
     &:focus-visible {
@@ -310,20 +330,6 @@ body.chat-page {
 }
 
 @media (max-width: 480px) {
-    /* The button keeps only its icon, so the field has room for its text */
-    .main-search {
-        padding: 1rem;
-        font-size: 1rem;
-    }
-
-    .search-btn {
-        padding: 0 1.25rem;
-    }
-
-    .search-btn-label {
-        display: none;
-    }
-
     .categories-grid {
         grid-template-columns: 1fr;
     }

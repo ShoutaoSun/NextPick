@@ -14,11 +14,18 @@
                 <i class="fas fa-user-circle"></i>
                 <span id="username-display"></span>
             </p>
-            <p class="cart-info" title="购物车">
+            <button type="button" class="cart-info" aria-label="查看购物车" aria-haspopup="dialog" title="购物车">
                 <i class="fas fa-shopping-cart"></i>
                 <span class="cart-count">0</span>
-            </p>
+            </button>
             {{> github_link}}
         </div>
     </div>
 </header>
+<dialog class="cart-dialog" aria-labelledby="cart-title">
+    <form method="dialog">
+        <h2 id="cart-title">购物车</h2>
+        <button aria-label="关闭购物车">×</button>
+    </form>
+    <div class="cart-content" aria-live="polite"></div>
+</dialog>

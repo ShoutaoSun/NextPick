@@ -100,14 +100,22 @@ class RedisRepository:
     async def save_preference(self, user_id, fact):
         await self.redis.sadd(self.key(f"user:{user_id}:preferences"), fact)
 
-    async def context(self, user_id, session_id):
-        session_ids = await self.redis.zrevrange(self.key(f"user:{user_id}:sessions"), 0, 9)
+    async def context(self, user_id, session_id, offset=0):
+        page_size = 10
+        # Redis ranges include the end index. One extra ID tells the UI whether to offer another page.
+        ids = await self.redis.zrevrange(self.key(f"user:{user_id}:sessions"), offset, offset + page_size)
+        page = ids[:page_size]
+        pipeline = self.redis.pipeline(transaction=False)
+        for identifier in page:
+            # Only the first turn is needed for the title, even if trimming left an assistant reply first.
+            pipeline.lrange(self.key(f"session:{identifier}:messages"), 0, 1)
         sessions = []
-        for identifier in session_ids:
-            session = await self.session(identifier)
-            first = next((item for item in session["messages"] if item["role"] == "user"), {})
+        for identifier, values in zip(page, await pipeline.execute()):
+            messages = [json.loads(value) for value in values]
+            first = next((item for item in messages if item["role"] == "user"), {})
             sessions.append({"sessionId": identifier, "title": first.get("content", ""), "startedAt": first.get("createdAt")})
-        return {"preferences": await self.preferences(user_id), "conversationSummary": None, "sessions": sessions}
+        return {"preferences": await self.preferences(user_id), "conversationSummary": None,
+                "sessions": sessions, "hasMore": len(ids) > page_size}
 
 
 def import_catalog(settings: Settings):

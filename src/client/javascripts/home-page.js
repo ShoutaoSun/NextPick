@@ -1,4 +1,4 @@
-import { sendChatMessage, fetchSessionMessages } from '@services/chat-service.js';
+import { sendChatMessage, fetchSessionMessages, isBackendOnline } from '@services/chat-service.js';
 import { DOM_IDS, CSS_SELECTORS } from '@utils/constants.js';
 
 import { ChatWindow } from '@components/chat/chat-window/chat-window.js';
@@ -25,6 +25,13 @@ export class ShoppingApp {
     }
 
     init() {
+        this.status = document.querySelector('.assistant-info .status');
+        this.checkConnection = this.checkConnection.bind(this);
+        document.addEventListener('visibilitychange', this.checkConnection);
+        window.addEventListener('online', this.checkConnection);
+        window.addEventListener('offline', this.checkConnection);
+        this.checkConnection();
+
         this.sessionManager = new SessionManager(
             (session) => this.handleNewChat(session)
         );
@@ -89,6 +96,25 @@ export class ShoppingApp {
         );
     }
 
+    async checkConnection() {
+        clearTimeout(this.healthTimer);
+        if (document.hidden) {
+            this.latestCheck = null;
+            return;
+        }
+
+        const check = isBackendOnline();
+        this.latestCheck = check;
+        const online = await check;
+        // A newer check may have started while this request was pending.
+        if (check !== this.latestCheck) return;
+        if (this.status.dataset.online !== String(online)) {
+            this.status.dataset.online = String(online);
+            this.status.textContent = online ? '在线' : '连接中断，正在重试';
+        }
+        this.healthTimer = setTimeout(this.checkConnection, online ? 15000 : 5000);
+    }
+
     async sendMessage(message) {
         if (this.isLoading) return;
 
@@ -126,6 +152,7 @@ export class ShoppingApp {
             },
             onError: (error) => {
                 console.error('Error sending message:', error);
+                this.checkConnection();
                 this.chatWindow.hideTypingIndicator();
                 this.chatWindow.addMessage(error.message, 'assistant');
             }
@@ -149,10 +176,18 @@ export class ShoppingApp {
     }
 
     async loadSession(sessionId) {
+        if (this.isLoading) {
+            NotificationSystem.error('请等当前回复完成后再切换对话。');
+            return;
+        }
         if (sessionId !== this.sessionId) {
+            const previous = this.sessionId;
             try {
                 const { messages } = await fetchSessionMessages(sessionId);
 
+                if (this.sessionId !== previous || this.isLoading || this.contextPanel.history.hidden) return;
+                if (!messages.length) throw new Error('该对话已不存在');
+                this.chatInput.setValue('');
                 this.sessionManager.switchSession(sessionId);
                 this.sessionId = sessionId;
 
@@ -184,9 +219,11 @@ export class ShoppingApp {
         this.userId = session.userId;
         this.sessionId = session.sessionId;
         this.chatWindow.clear();
+        this.chatInput.setValue('');
         this.chatWindow.showNewChatMessage();
         this.resultsView.clear();
         this.contextPanel.showChat();
+        this.chatInput.focus();
     }
 
     handleMainSearch(query) {

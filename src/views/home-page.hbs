@@ -47,11 +47,19 @@
     <!-- Hero Section -->
     <section class="hero-section">
         <div class="hero-content">
-            <h2>懂你所需，选你所爱</h2>
-            <p>说说你的预算和喜好，我来帮你挑。</p>
+            <h2>懂你所需，<span>选你所爱</span></h2>
+            <img class="market-tote" src="/images/market-tote.svg" width="344" height="228" alt="">
             <form class="search-bar" role="search">
-                <input type="text" placeholder="搜索商品…" class="main-search" aria-label="搜索食品杂货">
-                <button type="submit" class="search-btn" aria-label="搜索"><i class="fas fa-search"></i> <span class="search-btn-label">搜索</span></button>
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="7.5"/>
+                    <path d="m16 16 5 5" stroke-linecap="round"/>
+                </svg>
+                <input type="text" placeholder="今天想买点什么？" class="main-search" aria-label="搜索商品">
+                <button type="submit" class="search-btn" aria-label="搜索">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 12h16m-7-7 7 7-7 7"/>
+                    </svg>
+                </button>
             </form>
         </div>
     </section>
@@ -176,16 +184,17 @@
                 <div class="assistant-info">
                     <div class="assistant-avatar"><img src="/images/icon-ai-agent.png" alt="" width="28" height="28"></div>
                     <div>
-                        <h2>购物助手</h2>
-                        <p class="status">在线 · 随时为你服务</p>
+                        <h2>智能导购</h2>
+                        <p class="status" role="status" title="购物服务与 Redis 的连接状态">连接中</p>
                     </div>
                 </div>
+                <button type="button" id="new-chat" class="new-chat"><span aria-hidden="true">＋</span>新对话</button>
             </header>
 
             <nav class="chat-tabs" aria-label="助手面板">
                 <button type="button" id="chat-tab" class="chat-tab active" aria-current="true" aria-controls="chat-content">对话</button>
                 <button type="button" id="context-tab" class="chat-tab" aria-controls="context-panel">记忆</button>
-                <button type="button" id="new-chat" class="chat-tab" aria-label="开启新对话">新对话</button>
+                <button type="button" id="history-tab" class="chat-tab" aria-controls="history-panel">历史记录</button>
             </nav>
 
             <section class="chat-content" id="chat-content" aria-label="聊天">
@@ -337,7 +346,7 @@
             </section>
 
             <!-- What the assistant knows about the shopper, and the earlier sessions to continue -->
-            <section class="context-panel" id="context-panel" aria-label="用户记忆与会话" hidden>
+            <section class="context-panel" id="context-panel" aria-label="用户记忆" hidden>
                 <section class="context-section">
                     <h3>已保存的偏好</h3>
                     <ul id="context-preferences" class="context-list"></ul>
@@ -348,10 +357,13 @@
                     <p id="context-summary" class="context-summary"></p>
                     <p class="context-empty">对话较长时，会在这里显示摘要。</p>
                 </section>
+            </section>
+
+            <section class="context-panel" id="history-panel" aria-label="历史记录" hidden>
                 <section class="context-section">
-                    <h3>历史会话</h3>
                     <ol id="context-sessions" class="context-list"></ol>
-                    <p class="context-empty">暂无历史会话。</p>
+                    <p class="context-empty" role="status"></p>
+                    <button type="button" class="history-more" hidden>加载更多</button>
                 </section>
 
                 <template id="context-session-template">

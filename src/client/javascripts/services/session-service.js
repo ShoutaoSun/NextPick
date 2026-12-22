@@ -17,7 +17,7 @@ export class SessionService {
             usernameDisplay.closest('.user-info').hidden = !userName.trim();
         }
 
-        // Every page load is a new conversation. An earlier one is picked from the Context tab.
+        // Every page load is a new conversation. An earlier one is picked from the History tab.
         this.userId = (urlParams.get('name') || 'user').toLowerCase();
 
         const homeLink = document.querySelector('.site-logo a');

@@ -12,55 +12,81 @@ export class ContextPanel {
 
         this.chatTab = document.getElementById(DOM_IDS.CHAT_TAB);
         this.contextTab = document.getElementById(DOM_IDS.CONTEXT_TAB);
-        this.chatContent = document.getElementById(DOM_IDS.CHAT_CONTENT);
-        this.panel = document.getElementById(DOM_IDS.CONTEXT_PANEL);
+        this.historyTab = document.getElementById(DOM_IDS.HISTORY_TAB);
+        this.history = document.getElementById(DOM_IDS.HISTORY_PANEL);
+        this.more = this.history.querySelector('.history-more');
+        this.historyStatus = this.history.querySelector('[role="status"]');
         this.preferences = document.getElementById(DOM_IDS.CONTEXT_PREFERENCES);
         this.summary = document.getElementById(DOM_IDS.CONTEXT_SUMMARY);
         this.sessions = document.getElementById(DOM_IDS.CONTEXT_SESSIONS);
 
-        this.chatTab.addEventListener('click', () => this.showChat());
-        this.contextTab.addEventListener('click', () => this.showContext());
+        this.tabs = [this.chatTab, this.contextTab, this.historyTab];
+        for (const tab of this.tabs) {
+            tab.addEventListener('click', () => this.selectTab(tab));
+        }
+        this.more.addEventListener('click', () => this.loadPanel(this.historyTab, this.sessions.childElementCount));
     }
 
     showChat() {
-        this.selectTab(this.chatTab, this.contextTab);
-        this.chatContent.hidden = false;
-        this.panel.hidden = true;
+        this.selectTab(this.chatTab);
     }
 
-    async showContext() {
-        this.selectTab(this.contextTab, this.chatTab);
-        this.chatContent.hidden = true;
-        this.panel.hidden = false;
+    selectTab(selected) {
+        this.pending = null;
+        for (const tab of this.tabs) {
+            const active = tab === selected;
+            tab.classList.toggle('active', active);
+            if (active) tab.setAttribute('aria-current', 'true');
+            else tab.removeAttribute('aria-current');
+            document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+        }
+        if (selected !== this.chatTab) this.loadPanel(selected);
+    }
 
+    async loadPanel(tab, offset = 0) {
         const { userId, sessionId } = this.getSession();
+        const history = tab === this.historyTab;
+        if (history) {
+            if (!offset) this.sessions.replaceChildren();
+            this.historyStatus.textContent = '正在加载…';
+            this.more.hidden = true;
+        }
+        const request = fetchChatContext(userId, sessionId, offset);
+        this.pending = request;
         try {
-            this.render(await fetchChatContext(userId, sessionId), sessionId);
+            const data = await request;
+            if (request !== this.pending) return;
+            if (history) {
+                this.sessions.append(...data.sessions.map(session => this.createSessionItem(session, sessionId)));
+                this.historyStatus.textContent = this.sessions.childElementCount ? '' : '还没有历史对话。';
+                this.more.hidden = !data.hasMore;
+                this.more.textContent = '加载更多';
+            } else {
+                this.renderMemory(data);
+            }
         } catch (error) {
-            console.error('Error loading the context:', error);
+            if (request !== this.pending) return;
+            if (history) {
+                this.historyStatus.textContent = '历史记录加载失败。';
+                this.more.textContent = '重试';
+                this.more.hidden = false;
+            } else {
+                console.error('Error loading the context:', error);
+            }
         }
     }
 
-    selectTab(selected, other) {
-        selected.classList.add('active');
-        selected.setAttribute('aria-current', 'true');
-        other.classList.remove('active');
-        other.removeAttribute('aria-current');
-    }
-
-    render({ preferences, conversationSummary, sessions }, currentSessionId) {
+    renderMemory({ preferences, conversationSummary }) {
         this.preferences.replaceChildren(...preferences.map((preference) => {
             const item = document.createElement('li');
             item.textContent = preference;
             return item;
         }));
         this.summary.textContent = conversationSummary || '';
-        this.sessions.replaceChildren(...sessions.map((session) => this.createSessionItem(session, currentSessionId)));
 
         // Each list shows its empty message only when it has nothing to show
         this.preferences.nextElementSibling.hidden = preferences.length > 0;
         this.summary.nextElementSibling.hidden = Boolean(conversationSummary);
-        this.sessions.nextElementSibling.hidden = sessions.length > 0;
     }
 
     createSessionItem(session, currentSessionId) {
@@ -73,7 +99,11 @@ export class ContextPanel {
             time.dateTime = session.startedAt;
             time.textContent = new Date(session.startedAt).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
         }
-        button.classList.toggle('current', session.sessionId === currentSessionId);
+        if (session.sessionId === currentSessionId) {
+            button.classList.add('current');
+            button.setAttribute('aria-current', 'true');
+            item.querySelector('.context-session-time').prepend('当前对话 · ');
+        }
         button.addEventListener('click', () => this.onSessionSelect(session.sessionId));
 
         return item;

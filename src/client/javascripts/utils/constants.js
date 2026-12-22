@@ -3,12 +3,14 @@ export const DOM_IDS = {
     CHAT_INPUT: 'chat-input', // The text box of that form
     CHAT_MESSAGES: 'chat-messages', // The list the chat messages are added to
     CHAT_TAB: 'chat-tab', // The tab button for the chat
+    HISTORY_TAB: 'history-tab',
+    HISTORY_PANEL: 'history-panel',
     CONTEXT_TAB: 'context-tab', // The tab button for the context (memory) panel
     CHAT_CONTENT: 'chat-content', // The chat tab's content
     CONTEXT_PANEL: 'context-panel', // The context tab's content
     CONTEXT_PREFERENCES: 'context-preferences', // The list of remembered preferences in the context panel
     CONTEXT_SUMMARY: 'context-summary', // The summary of the conversation in the context panel
-    CONTEXT_SESSIONS: 'context-sessions', // The list of earlier sessions in the context panel
+    CONTEXT_SESSIONS: 'context-sessions', // The list of earlier sessions in the history panel
     CONTEXT_SESSION_TEMPLATE: 'context-session-template', // Template for one earlier session in that list
     LOOKUP_SIMILAR_RESPONSES_TOGGLE: 'lookup-similar-responses-toggle', // Switch for answering from similar earlier responses
     CANVAS: 'canvas', // The main pane, which shows the home page, the results or a product

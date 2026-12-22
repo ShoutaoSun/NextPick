@@ -41,6 +41,21 @@ export const chatData = {
     }
 };
 
+// The health endpoint checks Python and Redis without asking the model for a reply.
+export async function isBackendOnline() {
+    try {
+        const response = await fetch('/api/health', {
+            cache: 'no-store',
+            signal: AbortSignal.timeout(5000)
+        });
+        if (!response.ok) return false;
+        const health = await response.json();
+        return health.status === 'ok' && health.redis === 'connected';
+    } catch {
+        return false;
+    }
+}
+
 async function getJson(url) {
     const res = await fetch(url);
     if (!res.ok) {
@@ -55,10 +70,11 @@ async function getJson(url) {
  * current session, and the latest earlier sessions.
  * @param {string} userId
  * @param {string} sessionId - The current session.
- * @returns {Promise<{preferences: string[], conversationSummary: string|null, sessions: Array<{sessionId: string, title: string, startedAt?: string}>}>}
+ * @param {number} [offset] - Earlier conversations to skip.
+ * @returns {Promise<{hasMore: boolean, preferences: string[], conversationSummary: string|null, sessions: Array<{sessionId: string, title: string, startedAt?: string}>}>}
  */
-export function fetchChatContext(userId, sessionId) {
-    return getJson(`/api/ai/chat/context?${new URLSearchParams({ userId, sessionId })}`);
+export function fetchChatContext(userId, sessionId, offset = 0) {
+    return getJson(`/api/ai/chat/context?${new URLSearchParams({ userId, sessionId, offset })}`);
 }
 
 /**

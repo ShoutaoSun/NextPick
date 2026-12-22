@@ -31,24 +31,10 @@ export async function addToCart(userId, productId, quantity = 1, options = {}) {
     }
 }
 
-export async function loadCartCount(userId, options = {}) {
-    const { onLoad, onSuccess, onError } = options;
-
-    try {
-        onLoad?.();
-
-        const res = await fetch(`/api/cart/${userId}`);
-
-        if (!res.ok) {
-            onSuccess?.({ success: true, summary: { totalItems: 0 } });
-            return;
-        }
-
-        const cart = await res.json();
-        onSuccess?.(cart);
-
-    } catch (err) {
-        console.error('Failed to load cart count:', err);
-        onError?.(err);
-    }
+export async function loadCart(userId) {
+    const res = await fetch(`/api/cart/${encodeURIComponent(userId)}`);
+    if (!res.ok) throw new Error('购物车加载失败');
+    const cart = await res.json();
+    if (!cart.success) throw new Error(cart.error || '购物车加载失败');
+    return cart;
 }

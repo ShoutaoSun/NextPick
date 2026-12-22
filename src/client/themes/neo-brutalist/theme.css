@@ -25,7 +25,8 @@
     --border-medium: 2px solid var(--dark);
     --border-thin: 1px solid var(--dark);
     --transition: all 0.1s ease;
-    --hero-ink: #152f38;
+    --paper: #fcf9f1;
+    --market-ink: #193930;
     --hero-accent: #bf4031;
     --hero-muted: #526269;
     --hero-shadow: 0 6px 18px rgb(22 51 66 / 8%);
@@ -63,8 +64,9 @@ button, input, textarea, select {
 
 /* Main Header */
 .header {
-    background: var(--white);
-    border-bottom: 1px solid #e6ebed;
+    background: var(--paper);
+    border-bottom: 1px solid #e8e3d6;
+    color: var(--market-ink);
     position: sticky;
     top: 0;
     z-index: 1000;
@@ -76,7 +78,7 @@ button, input, textarea, select {
     justify-content: space-between;
     max-width: 1200px;
     margin: 0 auto;
-    padding: 1rem clamp(1rem, 3vw, 2rem);
+    padding: 0.5rem clamp(1rem, 3vw, 2rem);
     flex-wrap: wrap;
     gap: 0.75rem;
 }
@@ -88,15 +90,13 @@ button, input, textarea, select {
 }
 
 .site-logo {
-    font-family: var(--font-sans);
-    font-size: 1.6rem;
-    font-weight: 800;
+    font: italic bold 1.5rem/1 Georgia, 'Times New Roman', serif;
     letter-spacing: -0.045em;
 
     & a {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.4rem;
         color: inherit;
         text-decoration: none;
     }
@@ -125,8 +125,8 @@ button, input, textarea, select {
     min-width: 2.5rem;
     height: 2.5rem;
     border-radius: 1.25rem;
-    background: var(--light);
-    color: var(--dark);
+    background: transparent;
+    color: inherit;
     cursor: pointer;
     transition: var(--transition);
 
@@ -136,22 +136,73 @@ button, input, textarea, select {
 }
 
 .cart-info {
-    padding: 0 0.75rem;
+    border: 1px solid #d8dbce;
+    background: var(--white);
+    font: inherit;
+    padding: 0 0.625rem 0 0.875rem;
+    font-size: 1rem;
+
+    &:hover {
+        border-color: currentColor;
+    }
+}
+
+.cart-dialog {
+    width: min(26rem, 92vw);
+    max-height: 80dvh;
+    margin: auto;
+    padding: 1.25rem;
+    border: 0;
+    border-radius: 1rem;
+    color: var(--dark);
+    box-shadow: var(--hero-shadow);
+
+    &::backdrop { background: rgb(22 51 66 / 30%); }
+    & form, & li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+    & h2 { font-size: 1.25rem; }
+    & button {
+        border: 0;
+        border-radius: 50%;
+        width: 2.25rem;
+        height: 2.25rem;
+        background: var(--light);
+        color: inherit;
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+    & li {
+        padding: 1rem 0;
+        border-bottom: 1px solid #e6ebed;
+        overflow-wrap: anywhere;
+    }
+    & strong { white-space: nowrap; }
+    & .cart-content { padding-top: 0.75rem; }
+    & p {
+        margin-top: 1rem;
+        text-align: right;
+        font-weight: 600;
+    }
 }
 
 .github-link {
     text-decoration: none;
-    font-size: 1.2rem;
+    font-size: 1.25rem;
 }
 
 .cart-count {
     border-radius: 1rem;
     background: var(--hero-accent);
     color: var(--white);
-    padding: 0.25rem 0.5rem;
-    font-size: 0.7rem;
-    font-weight: 900;
-    min-width: 20px;
+    padding: 0 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1.375rem;
+    font-weight: 700;
+    min-width: 1.375rem;
     text-align: center;
 
     /* The script adds this for a moment when the count changes */

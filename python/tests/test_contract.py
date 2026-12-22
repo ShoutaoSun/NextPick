@@ -257,3 +257,18 @@ def test_same_query_refinement_replaces_old_candidates_even_when_empty(max_price
         stored_task = client.portal.call(redis.get, "nextpick:python:live:session:alice-1:task")
         assert json.loads(stored_task)["lastProductIds"] == shown_ids
         assert bool([data for name, data in events if name == "attachments"]) == bool(shown_ids)
+
+
+def test_history_pagination_and_reopening(client):
+    for index in range(11):
+        done(chat(client, "帮我找苹果", session=f"alice-{index}"))
+    params = {"userId": "alice", "sessionId": "alice-10"}
+    first = client.get("/api/ai/chat/context", params=params).json()
+    assert first["hasMore"] and len(first["sessions"]) == 10
+    last = client.get("/api/ai/chat/context", params={**params, "offset": 10}).json()
+    assert not last["hasMore"]
+    assert [item["sessionId"] for item in last["sessions"]] == ["alice-0"]
+    assert last["sessions"][0]["title"] == "帮我找苹果"
+    done(chat(client, "把第一个加入购物车", session="alice-0"))
+    assert client.get("/api/ai/chat/context", params=params).json()["sessions"][0]["sessionId"] == "alice-0"
+    assert len(client.get("/api/ai/chat/sessions/alice-0").json()["messages"]) == 4

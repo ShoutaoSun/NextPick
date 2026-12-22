@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 228" fill="none">
+  <defs>
+    <pattern id="gingham" width="13" height="13" patternUnits="userSpaceOnUse">
+      <path fill="#df4935" fill-opacity=".62" d="M0 0h6v13H0z"/>
+      <path fill="#df4935" fill-opacity=".62" d="M0 0h13v6H0z"/>
+    </pattern>
+    <pattern id="hatch" width="4" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <path stroke="#193930" stroke-width=".9" d="M0 0v5"/>
+    </pattern>
+    <g id="leaf">
+      <path fill="#204539" d="M0 0Q-5-24-28-26Q-23-3 0 0Z"/>
+      <path stroke="#fffaf0" stroke-width="1.2" d="M-2-2Q-12-13-22-20"/>
+    </g>
+  </defs>
+  <g stroke="#193930" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <path fill="#193930" stroke="none" d="M33 198q59-5 115-4 150-2 173 6-31 5-81 4l-79 2-74-3q-84-1-54-5"/>
+    <path stroke-width="1.2" d="m14 202 27 1m25 4 88 2m60-1 48-1m35-2 34-2"/>
+    <!-- Rear handle and the inside of the bag -->
+    <path d="M143 100c-15-77 79-92 89-10" stroke-width="9"/>
+    <path d="M143 100c-15-77 79-92 89-10" stroke="#ffedcc" stroke-width="5"/>
+    <path fill="#193930" d="m82 95 39-18 127 9 17 16-78 42z"/>
+    <!-- Baguette -->
+    <g transform="rotate(-27 117 99)">
+      <path fill="#ffd69b" d="M99 129C98 83 93 6 115 3c24-3 18 76 18 126Z"/>
+      <path fill="url(#hatch)" stroke="none" d="M118 4q18 30 1 104l13 2q3-97-14-106Z"/>
+      <g fill="#fffaed" stroke-width="1.4">
+        <path d="M102 38q4-17 22-16-13 5-22 16Z"/>
+        <path d="M102 58q5-16 23-17-13 6-23 17Z"/>
+        <path d="M102 80q5-16 23-18-15 9-23 18Z"/>
+      </g>
+      <path stroke-width="1" d="m110 16 1-2m4 1 2-3m9 19v2m-7 1-1 1m7 19-1 2m-7 0-1 2m-5 23-2 2"/>
+    </g>
+    <!-- Bottle -->
+    <g transform="rotate(12 200 83)">
+      <path fill="#fffaf0" d="M178 108V73c0-17 12-15 13-29l1-23h16l1 24c1 12 13 15 13 28v35Z"/>
+      <path fill="#df4935" d="M189 21v-6q11-3 21 0v7z"/>
+      <path d="M191 26h17m-24 39q14-3 32 0m-33 5v17m13-51-1 12-4 8" stroke-width="1.4"/>
+      <path fill="url(#hatch)" stroke="none" d="M204 23q-7 28 7 42l-1 28h11V73c0-14-11-16-13-29l-1-21Z"/>
+    </g>
+    <!-- Herbs -->
+    <path d="M232 111q12-49 45-80m-29 40q-10-16-9-32m7 37q19-13 38-13m-28-8 3-26" stroke-width="2.7"/>
+    <use href="#leaf" transform="translate(241 52) rotate(24)"/>
+    <use href="#leaf" transform="translate(257 45) rotate(44) scale(.85)"/>
+    <use href="#leaf" transform="translate(266 44) rotate(92)"/>
+    <use href="#leaf" transform="translate(261 52) rotate(132) scale(.9)"/>
+    <use href="#leaf" transform="translate(246 74) rotate(2) scale(.85)"/>
+    <use href="#leaf" transform="translate(268 65) rotate(126) scale(1.1)"/>
+    <use href="#leaf" transform="translate(254 70) rotate(160) scale(.84)"/>
+    <use href="#leaf" transform="translate(238 94) rotate(112) scale(.87)"/>
+    <!-- Tomato and folded napkin -->
+    <path fill="#e64c36" d="M128 97c-11-24 8-37 25-32 17-11 38 5 31 29l-7 20h-44Z"/>
+    <path fill="#193930" stroke-width="1.5" d="m153 65-15-5 12 1-4-10 8 10 11-9-6 10 13 3-14 1-5 9-1-8-13 4Z"/>
+    <path stroke="#fffaf0" d="m134 79 2-3m2-2 3-2"/>
+    <path fill="#fff9eb" d="m71 114 15-39q29 4 54 29l-24 31z"/>
+    <path fill="url(#gingham)" stroke="none" d="m71 114 15-39q29 4 54 29l-24 31z"/>
+    <!-- Canvas tote -->
+    <path fill="#fff9eb" d="M75 92q81 10 152 1l36-4-12 108q-17 7-48 4l-105-1q-13-1-14-10z"/>
+    <path fill="#f4dfbb" d="m226 94 37-5-12 108q-11 4-38 4l7-50Z"/>
+    <path fill="url(#hatch)" stroke-width="1.2" d="m247 95-2 83-31 22 36-4 12-102Z"/>
+    <path stroke-width="1.4" d="m78 100q79 11 146 1l35-5m-14 82 5 14M91 180l2 12 12 2m87 1 16-1 3-11"/>
+    <path stroke-width="10" d="M112 99c-8 83 86 82 85-1"/>
+    <path stroke="#ffefcf" stroke-width="6" d="M112 99c-8 83 86 82 85-1"/>
+    <path stroke-width="1.2" d="m110 102 4 5m0-5-4 5m85-6 4 5m0-5-4 5"/>
+    <path stroke="#df4935" stroke-width="5" d="m141 121 9 9 18-19"/>
+    <path stroke="#df4935" stroke-width="2.5" d="M86 172q62 6 128 3m-127 3q62 6 126 3"/>
+    <!-- Fruit on the counter -->
+    <path fill="#e64c36" d="M61 158c-28-17-46 14-28 35 8 10 15 8 22 6 14 5 25-6 29-23 3-13-5-26-23-18Z"/>
+    <path d="M57 163q4-12-5-22m-1 20q5 5 13 0" stroke-width="2.6"/>
+    <use href="#leaf" transform="translate(58 155) rotate(119) scale(.8)"/>
+    <path stroke="#fff9eb" stroke-width="3" d="M36 175q0-5 4-8m-3 13 .3 1"/>
+    <path fill="url(#hatch)" stroke="none" d="M82 164q-9 27-26 34 22 4 26-22Z"/>
+    <g transform="rotate(12 271 179)">
+      <path fill="#ffdb91" d="M232 178q7-36 39-36t39 36Z"/>
+      <ellipse cx="271" cy="177" rx="39" ry="25" fill="#fff9eb"/>
+      <ellipse cx="271" cy="177" rx="33" ry="20" fill="#ef6441" stroke="none"/>
+      <path stroke="#fff9eb" stroke-width="2.5" d="M237 177h68m-34-21v42m-24-36 48 30m-48 0 48-30"/>
+      <ellipse cx="271" cy="177" rx="5" ry="3" fill="#fff9eb" stroke="none"/>
+      <path stroke-width="1" d="m254 151 2-1m5 0 1-1m6-2 2-1m6 2h2m6 2 2 1"/>
+    </g>
+    <path stroke="#df4935" stroke-width="3" d="m37 65-15-4m20-6L31 43m21 6-5-16m250 59 12-9m-8 19 17-2"/>
+  </g>
+</svg>
