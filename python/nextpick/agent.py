@@ -252,15 +252,26 @@ class ShoppingAgent:
             started = time.monotonic()
             await emit("step", {"key": "shopper", "label": "演示模式：确定性工具规划" if not model else "分析购物需求", "status": "started"})
             if model:
+                is_cny = bool(self.service.catalog and self.service.catalog[0].get("currency") == "CNY")
+                if is_cny:
+                    catalog_guidance = (
+                        "当前商品来自中国内地统一中文商品库，价格单位为人民币（CNY / ¥），每个商品包含多家店铺报价区间与配料/过敏原标签。"
+                        "搜索时直接使用简洁中文关键词（如“牛奶”“无糖”“豆奶”“洗衣凝珠”“西红柿”“咖啡”），必要时拆成多次查询。"
+                        "回答时可简要说明最低报价与多店比价范围，并严格遵守预算、无糖/低脂、不含花生/乳制品等排除约束。"
+                    )
+                else:
+                    catalog_guidance = (
+                        "当前商品来自 BigBasket 英文目录，价格单位为印度卢比 INR，不得当成人民币；保留原始价格。"
+                        "搜索时把中文需求转成简短英文商品词，例如苹果->apple、早餐->oats 或 bread，必要时分别查询。"
+                    )
                 prompt = (
-                    "你是 NextPick 中文购物助手。始终使用简体中文回复，商品原名可保留英文。"
+                    "你是 NextPick 中文购物助手。始终使用简体中文回复。"
                     "商品、价格、ID、购物车必须来自工具，禁止编造；不要声称已经完成未调用的工具操作。"
-                    "当前商品来自 BigBasket 英文目录，价格单位为印度卢比 INR，不得当成人民币；保留原始价格。"
-                    "搜索时把中文需求转成简短英文商品词，例如苹果->apple、早餐->oats 或 bread，必要时分别查询。"
+                    + catalog_guidance +
                     "目录分类包括 Fruits & Vegetables、Bakery, Cakes & Dairy、Eggs, Meat & Fish、"
                     "Foodgrains, Oil & Masala、Snacks & Branded Foods、Beverages、Gourmet & World Food、Kitchen, Garden & Pets。"
-                    "用户找苹果、香蕉等新鲜水果或蔬菜时，优先同时设置 category='Fruits & Vegetables'；"
-                    "不能用苹果醋、果汁、果味零食等加工商品替代新鲜水果。用户明确找加工品时再选对应分类。"
+                    "用户找新鲜水果或蔬菜时，优先同时设置 category='Fruits & Vegetables'；"
+                    "不能用果醋、果汁、果味零食等加工商品替代新鲜果蔬。用户明确找加工品时再选对应分类。"
                     "预算上限、排除条件属于本次任务，省略时继承；不能偷偷放宽硬约束。跨会话只保存用户明确表达的长期偏好。"
                     "用户说第一个/第二个，使用当前任务 lastProductIds 的对应ID；不确定则澄清。"
                     "工具返回的商品卡按返回顺序展示，你的文字必须与卡片一致，不要在文字中另外重排。"
@@ -334,4 +345,4 @@ class ShoppingAgent:
         await self.repository.save_turn(user_id, session_id, request, reply, attachments, context.task)
         return {"content": reply, "attachments": attachments, "suggestedFollowUps": ["查看购物车", "换一批商品", "我有哪些已保存的偏好？"],
                 "isCachedResponse": False, "usage": usage, "appMode": self.settings.app_mode,
-                "cartUpdated": context.cart_updated}
+                "cartUpdated": context.cart_updated, "task": context.task}

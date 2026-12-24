@@ -44,10 +44,12 @@ def create_app(settings=None, redis_client=None, model=None):
             await redis.ping()
             repository = RedisRepository(redis, configuration)
             catalog = await repository.read_catalog()
-            source = "中文固定样例（演示数据）" if configuration.app_mode == "demo" else "BigBasket 英文商品目录"
+            source = "中文固定样例（演示数据）" if configuration.app_mode == "demo" else "纯内地统一中文商品库"
             if not catalog:
                 catalog, source = import_catalog(configuration)
                 await repository.put_products(catalog)
+            elif catalog[0].get("currency") == "INR":
+                source = "BigBasket 英文商品目录"
             application.state.settings = configuration
             application.state.repository = repository
             application.state.service = ShoppingService(repository, catalog)
@@ -75,11 +77,17 @@ def create_app(settings=None, redis_client=None, model=None):
     async def health(request: Request):
         configuration = request.app.state.settings
         await request.app.state.repository.redis.ping()
+        catalog = request.app.state.service.catalog
+        currency = catalog[0].get("currency", "CNY") if catalog else ("CNY" if configuration.app_mode == "demo" else "INR")
         return {"status": "ok", "backend": "python-langgraph", "appMode": configuration.app_mode,
                 "aiProvider": configuration.ai_provider, "modelName": configuration.model_name if configuration.app_mode == "live" else None,
-                "catalogSource": request.app.state.catalog_source, "productCount": len(request.app.state.service.catalog),
-                "currency": "CNY" if configuration.app_mode == "demo" else "INR",
+                "catalogSource": request.app.state.catalog_source, "productCount": len(catalog),
+                "currency": currency,
                 "searchType": "keyword_baseline", "semanticCacheEnabled": False, "redis": "connected"}
+
+    @application.get("/api/products/featured")
+    async def featured_products(request: Request, category: str | None = None, limit: int = 16):
+        return request.app.state.service.featured(category=category, limit=limit)
 
     @application.get("/api/products/{product_id}")
     async def product(product_id: str, request: Request):
@@ -113,6 +121,23 @@ def create_app(settings=None, redis_client=None, model=None):
     @application.get("/api/ai/chat/sessions/{session_id}")
     async def session(session_id: str, request: Request):
         return await request.app.state.repository.session(session_id)
+
+    @application.delete("/api/ai/chat/task/{session_id}")
+    async def remove_task_constraint(session_id: str, request: Request, field: str | None = None, value: str | None = None):
+        repository = request.app.state.repository
+        task = await repository.task(session_id)
+        if not field:
+            task = {}
+        elif field == "excludeTerm" and value is not None:
+            terms = [item for item in (task.get("excludeTerms") or []) if item != value]
+            if terms:
+                task["excludeTerms"] = terms
+            else:
+                task.pop("excludeTerms", None)
+        elif field in {"maxPrice", "minRating", "category", "excludeTerms"}:
+            task.pop(field, None)
+        await repository.save_task(session_id, task)
+        return {"success": True, "task": task}
 
     @application.post("/api/ai/chat")
     async def chat(body: ChatRequest, request: Request):

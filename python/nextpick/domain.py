@@ -51,6 +51,46 @@ class ShoppingService:
         product = await self.repository.get_product(product_id)
         return with_image(product) if product else None
 
+    def featured(self, category=None, limit=16):
+        """Return diverse, photo-first shelf products deduplicated by SPU."""
+        limit = max(1, min(limit, 36))
+        mapped = CATEGORY_NAMES.get(category, category)
+        categories = mapped if isinstance(mapped, tuple) else (mapped,) if mapped else ()
+
+        buckets: dict[str, list[dict]] = {}
+        seen_spus: set[str] = set()
+        for product in self.catalog:
+            if categories and not any(value.lower() in product["category"].lower() for value in categories):
+                continue
+            spu_key = product.get("spuId") or product["id"]
+            if spu_key in seen_spus:
+                continue
+            image = product.get("image") or ""
+            has_exact = product.get("imageKind") in {"product_exact", "matched_product"} and image.startswith("/")
+            has_photo = image.startswith("/")
+            priority = 0 if has_exact else (1 if has_photo else 2)
+            seen_spus.add(spu_key)
+            buckets.setdefault(product["category"], []).append((priority, -product.get("offerCount", 1), product["id"], product))
+
+        for items in buckets.values():
+            items.sort(key=lambda entry: (entry[0], entry[1], entry[2]))
+
+        selected = []
+        bucket_lists = [items for _, items in sorted(buckets.items())]
+        cursor = 0
+        while len(selected) < limit and bucket_lists:
+            progressed = False
+            for items in bucket_lists:
+                if cursor < len(items):
+                    selected.append(with_image(items[cursor][3]))
+                    progressed = True
+                    if len(selected) >= limit:
+                        break
+            if not progressed:
+                break
+            cursor += 1
+        return {"success": True, "products": selected, "total": len(selected)}
+
     def search(self, query="", category=None, max_price=None, min_rating=None, limit=8, exclude_terms=None, exclude_ids=None):
         query = query.strip().lower()
         terms = re.findall(r"[a-z0-9]+|[\u4e00-\u9fff]+", query)
@@ -67,7 +107,18 @@ class ShoppingService:
             if product["id"] in (exclude_ids or []):
                 continue
             name = product["name"].lower()
-            text = " ".join(str(product.get(field, "")) for field in ("name", "brand", "type", "description")).lower()
+            extra_lists = " ".join(
+                " ".join(product.get(field) or [])
+                for field in ("allergens", "dietaryTags")
+            )
+            text = (
+                " ".join(
+                    str(product.get(field, ""))
+                    for field in ("name", "brand", "type", "taxonomyPath", "optionLabel", "description", "ingredientsText")
+                )
+                + " "
+                + extra_lists
+            ).lower()
             if any(matches(term.lower(), text) for term in (exclude_terms or [])):
                 continue
             score = sum(3 if matches(term, name) else 1 if matches(term, text) else 0 for term in terms)

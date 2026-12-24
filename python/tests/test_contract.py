@@ -128,7 +128,7 @@ class ToolCallingModel:
 
 
 def test_live_graph_really_loops_from_model_to_tool_and_back():
-    settings = Settings(app_mode="live", openai_api_key="test-only", max_products=200)
+    settings = Settings(app_mode="live", openai_api_key="test-only", catalog_source="bigbasket", max_products=200)
     redis = fakeredis.aioredis.FakeRedis(decode_responses=True)
     model = ToolCallingModel()
     with TestClient(create_app(settings, redis_client=redis, model=model)) as client:
@@ -149,13 +149,13 @@ def test_live_mode_requires_credentials_and_never_silently_switches_to_demo():
 
 
 def test_original_catalog_import_is_unchanged_and_labeled():
-    products, source = import_catalog(Settings(app_mode="live", max_products=20))
+    products, source = import_catalog(Settings(app_mode="live", catalog_source="bigbasket", max_products=20))
     assert len(products) == 20 and source == "BigBasket 英文商品目录"
     assert all(item["dataSource"] == "BigBasket" and item["currency"] == "INR" for item in products)
 
 
 def test_csv_import_skips_malformed_rows_and_nonfinite_prices():
-    products, _ = import_catalog(Settings(app_mode="live", max_products=2000))
+    products, _ = import_catalog(Settings(app_mode="live", catalog_source="bigbasket", max_products=2000))
     assert len(products) == 2000
     assert all(item["name"] and item["id"] and math.isfinite(item["salePrice"]) for item in products)
     assert number(None, 0) == 0
@@ -167,7 +167,7 @@ def test_csv_import_skips_malformed_rows_and_nonfinite_prices():
 def test_english_search_respects_word_boundaries_and_fresh_fruit_category():
     assert matches("apple", "fresh apple - royal gala")
     assert not matches("apple", "fresh pineapple")
-    products, _ = import_catalog(Settings(app_mode="live", max_products=2000))
+    products, _ = import_catalog(Settings(app_mode="live", catalog_source="bigbasket", max_products=2000))
     service = ShoppingService(None, products)
     result = service.search("apple", category="Fruits & Vegetables", limit=3)
     assert result["products"]
@@ -209,7 +209,7 @@ class MultiSearchModel:
 
 
 def test_multiple_searches_preserve_displayed_order_for_next_turn_ordinal():
-    settings = Settings(app_mode="live", openai_api_key="test-only", max_products=2000)
+    settings = Settings(app_mode="live", openai_api_key="test-only", catalog_source="bigbasket", max_products=2000)
     redis = fakeredis.aioredis.FakeRedis(decode_responses=True)
     with TestClient(create_app(settings, redis_client=redis, model=MultiSearchModel())) as client:
         result = done(chat(client, "找苹果和香蕉"))
@@ -240,7 +240,7 @@ class RefineSearchModel:
 
 @pytest.mark.parametrize("max_price,expected_count", [(100000, 1), (0, 0)])
 def test_same_query_refinement_replaces_old_candidates_even_when_empty(max_price, expected_count):
-    settings = Settings(app_mode="live", openai_api_key="test-only", max_products=2000)
+    settings = Settings(app_mode="live", openai_api_key="test-only", catalog_source="bigbasket", max_products=2000)
     redis = fakeredis.aioredis.FakeRedis(decode_responses=True)
     model = RefineSearchModel(max_price)
     with TestClient(create_app(settings, redis_client=redis, model=model)) as client:
@@ -272,3 +272,19 @@ def test_history_pagination_and_reopening(client):
     done(chat(client, "把第一个加入购物车", session="alice-0"))
     assert client.get("/api/ai/chat/context", params=params).json()["sessions"][0]["sessionId"] == "alice-0"
     assert len(client.get("/api/ai/chat/sessions/alice-0").json()["messages"]) == 4
+
+
+def test_unified_chinese_catalog_import_and_search():
+    products, source = import_catalog(Settings(app_mode="live", catalog_source="unified", max_products=6000))
+    assert len(products) >= 5000
+    assert "中文商品库" in source
+    assert all(item["currency"] == "CNY" and item["offers"] for item in products)
+    with_photo = [item for item in products if item["image"].startswith("/")]
+    assert len(with_photo) / len(products) >= 0.88
+    service = ShoppingService(None, products)
+    milk = service.search("牛奶", max_price=80, limit=5)
+    assert milk["success"] and milk["products"]
+    assert all(item["salePrice"] <= 80 and item["currency"] == "CNY" for item in milk["products"])
+    no_peanut = service.search("零食", exclude_terms=["花生"], limit=10)
+    assert no_peanut["success"]
+    assert all("花生" not in item["name"] and "花生" not in item["ingredientsText"] for item in no_peanut["products"])

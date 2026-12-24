@@ -25,7 +25,8 @@ class Settings:
     aws_profile: str | None = None
     redis_url: str = "redis://127.0.0.1:6379/0"
     redis_namespace: str = "nextpick:python"
-    max_products: int = 2000
+    catalog_source: str = "unified"
+    max_products: int = 10000
     max_context_messages: int = 30
     max_session_messages: int = 200
     max_agent_steps: int = 16
@@ -48,7 +49,8 @@ class Settings:
             aws_profile=os.getenv("AWS_PROFILE"),
             redis_url=os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0"),
             redis_namespace=os.getenv("PYTHON_REDIS_NAMESPACE", "nextpick:python"),
-            max_products=int(os.getenv("MAX_PRODUCTS", "2000")),
+            catalog_source=os.getenv("CATALOG_SOURCE", "unified"),
+            max_products=int(os.getenv("MAX_PRODUCTS", "10000")),
             max_context_messages=int(os.getenv("MAX_CONTEXT_MESSAGES", "30")),
             max_session_messages=int(os.getenv("MAX_SESSION_MESSAGES", "200")),
             max_agent_steps=int(os.getenv("MAX_AGENT_STEPS", "16")),

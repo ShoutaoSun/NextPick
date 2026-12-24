@@ -37,7 +37,18 @@ export class ProductDetail {
         this.root.querySelector('.product-info-section').dataset.productId = product.id;
         this.quantity.setQuantity(1);
 
-        this.setText('.product-emoji', image);
+        const imageContainer = this.root.querySelector('.product-emoji');
+        const imageValue = image || product.image || '🛒';
+        if (typeof imageValue === 'string' && (imageValue.startsWith('/') || imageValue.startsWith('http'))) {
+            imageContainer.textContent = '';
+            const photo = document.createElement('img');
+            photo.className = 'product-photo product-detail-photo';
+            photo.src = imageValue;
+            photo.alt = product.name || '商品图片';
+            imageContainer.appendChild(photo);
+        } else {
+            imageContainer.textContent = imageValue;
+        }
         this.setText('.product-title', product.name);
         this.setText('.product-brand', product.brand ? `品牌：${product.brand}` : '');
         this.setText('.category-badge', product.category);

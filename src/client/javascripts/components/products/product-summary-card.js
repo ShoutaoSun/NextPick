@@ -9,7 +9,19 @@ import { DOM_IDS } from '@utils/constants.js';
 export function createProductSummaryCard(onProductAction, onProductOpen) {
     return (product) => {
         const card = document.getElementById(DOM_IDS.PRODUCT_CARD_TEMPLATE).content.firstElementChild.cloneNode(true);
-        card.querySelector('.product-image').textContent = product.image;
+        const imageContainer = card.querySelector('.product-image');
+        const imageValue = product.image || '🛒';
+        if (typeof imageValue === 'string' && (imageValue.startsWith('/') || imageValue.startsWith('http'))) {
+            imageContainer.textContent = '';
+            const photo = document.createElement('img');
+            photo.className = 'product-photo';
+            photo.src = imageValue;
+            photo.alt = product.name || '商品图片';
+            photo.loading = 'lazy';
+            imageContainer.appendChild(photo);
+        } else {
+            imageContainer.textContent = imageValue;
+        }
         card.querySelector('.product-name').textContent = product.name;
         const shopperName = new URLSearchParams(window.location.search).get('name');
         const shopperQuery = shopperName ? `?${new URLSearchParams({ name: shopperName })}` : '';

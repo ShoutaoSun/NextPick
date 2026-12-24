@@ -1,4 +1,5 @@
-import { sendChatMessage, fetchSessionMessages, isBackendOnline } from '@services/chat-service.js';
+import { sendChatMessage, fetchSessionMessages, fetchChatContext, removeTaskConstraint, isBackendOnline } from '@services/chat-service.js';
+import { fetchFeaturedProducts } from '@services/product-service.js';
 import { DOM_IDS, CSS_SELECTORS } from '@utils/constants.js';
 
 import { ChatWindow } from '@components/chat/chat-window/chat-window.js';
@@ -94,6 +95,84 @@ export class ShoppingApp {
         this.productCard = new ProductCard(
             (productName, categoryName) => this.handleProductCardAction(productName, categoryName)
         );
+
+        this.initStorefront();
+    }
+
+    initStorefront() {
+        const tabs = document.querySelectorAll('.category-tab');
+        tabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                tabs.forEach((item) => item.classList.remove('active'));
+                tab.classList.add('active');
+                const category = tab.dataset.category || '';
+                const title = document.getElementById('shelf-title');
+                if (title) {
+                    title.textContent = category ? tab.textContent : '精选商品';
+                }
+                this.loadShelf(category);
+            });
+        });
+        this.loadShelf('');
+    }
+
+    async loadShelf(category = '') {
+        const grid = document.getElementById('shelf-grid');
+        const status = document.getElementById('shelf-status');
+        const template = document.getElementById('shelf-card-template');
+        if (!grid || !template) return;
+
+        if (status) status.textContent = '加载中…';
+        try {
+            const products = await fetchFeaturedProducts(category, 20);
+            grid.textContent = '';
+            if (status) status.textContent = products.length ? '' : '该分类暂无商品';
+            products.forEach((product) => {
+                const card = template.content.firstElementChild.cloneNode(true);
+                const media = card.querySelector('.shelf-card-media');
+                const imgVal = product.image || '🛒';
+                if (typeof imgVal === 'string' && (imgVal.startsWith('/') || imgVal.startsWith('http'))) {
+                    const img = document.createElement('img');
+                    img.className = 'shelf-photo';
+                    img.src = imgVal;
+                    img.alt = product.name;
+                    img.loading = 'lazy';
+                    media.appendChild(img);
+                } else {
+                    media.textContent = imgVal;
+                    media.classList.add('shelf-emoji');
+                }
+
+                card.querySelector('.shelf-card-title').textContent = product.name;
+                const metaParts = [];
+                if (product.brand) metaParts.push(product.brand);
+                if (product.subCategory) metaParts.push(product.subCategory);
+                if (product.offerCount && product.offerCount > 1) metaParts.push(`${product.offerCount}店在售`);
+                card.querySelector('.shelf-card-meta').textContent = metaParts.slice(0, 2).join(' · ');
+
+                const symbol = product.currency === 'CNY' ? '¥' : '₹';
+                card.querySelector('.shelf-price').textContent = `${symbol}${Number(product.salePrice).toFixed(2)}`;
+                const oldPrice = card.querySelector('.shelf-old-price');
+                if (product.isOnSale && product.marketPrice > product.salePrice) {
+                    oldPrice.textContent = `${symbol}${Number(product.marketPrice).toFixed(2)}`;
+                    oldPrice.hidden = false;
+                }
+
+                card.querySelector('.shelf-add-btn').addEventListener('click', async (event) => {
+                    event.stopPropagation();
+                    await this.handleProductAction(product.id, event.currentTarget);
+                });
+
+                card.addEventListener('click', () => {
+                    this.productView.open({ id: product.id, image: product.image });
+                });
+
+                grid.appendChild(card);
+            });
+        } catch (error) {
+            console.error('Failed to load shelf:', error);
+            if (status) status.textContent = '加载失败，请稍后重试';
+        }
     }
 
     async checkConnection() {
@@ -147,6 +226,7 @@ export class ShoppingApp {
                     this.resultsView.add(message, chatMessage.attachments, messageElement);
                 }
                 this.chatWindow.showSuggestedFollowUps(chatMessage.suggestedFollowUps);
+                this.renderConstraints(chatMessage.task || {});
 
                 this.cartCount.load(this.userId);
             },
@@ -193,6 +273,7 @@ export class ShoppingApp {
 
                 this.chatWindow.clear();
                 this.resultsView.clear();
+                fetchChatContext(this.userId, sessionId).then((ctx) => this.renderConstraints(ctx.task || {})).catch(() => {});
 
                 // The cards of an earlier answer are shown in the canvas, as they were when the answer came
                 let question = '';
@@ -222,8 +303,53 @@ export class ShoppingApp {
         this.chatInput.setValue('');
         this.chatWindow.showNewChatMessage();
         this.resultsView.clear();
+        this.renderConstraints({});
         this.contextPanel.showChat();
         this.chatInput.focus();
+    }
+
+    renderConstraints(task = {}) {
+        const bar = document.getElementById('active-constraints');
+        if (!bar) return;
+
+        const chips = [];
+        if (task.maxPrice != null) {
+            chips.push({ label: `预算 ≤ ¥${task.maxPrice}`, field: 'maxPrice', value: '' });
+        }
+        if (task.category) {
+            chips.push({ label: `品类：${task.category}`, field: 'category', value: '' });
+        }
+        if (task.minRating != null) {
+            chips.push({ label: `评分 ≥ ${task.minRating}`, field: 'minRating', value: '' });
+        }
+        for (const term of task.excludeTerms || []) {
+            chips.push({ label: `排除：${term}`, field: 'excludeTerm', value: term });
+        }
+
+        bar.textContent = '';
+        bar.hidden = chips.length === 0;
+        for (const chip of chips) {
+            const span = document.createElement('span');
+            span.className = 'constraint-chip';
+            span.textContent = chip.label;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'constraint-remove';
+            btn.setAttribute('aria-label', `移除条件 ${chip.label}`);
+            btn.textContent = '×';
+            btn.addEventListener('click', async () => {
+                try {
+                    const updated = await removeTaskConstraint(this.sessionId, chip.field, chip.value);
+                    this.renderConstraints(updated.task || {});
+                } catch (error) {
+                    NotificationSystem.error(error.message);
+                }
+            });
+
+            span.appendChild(btn);
+            bar.appendChild(span);
+        }
     }
 
     handleMainSearch(query) {
@@ -233,8 +359,9 @@ export class ShoppingApp {
 
     handleProductCardAction(productName, categoryName) {
         if (categoryName) {
-            this.chatInput.setValue(`帮我找${categoryName}类商品`);
-            this.chatInput.focus();
+            const prompt = `帮我推荐几款高性价比的${categoryName}类商品`;
+            this.chatInput.setValue(prompt);
+            this.sendMessage(prompt);
         } else if (productName) {
             this.sendMessage(`帮我找${productName}`);
         }

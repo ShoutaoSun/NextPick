@@ -1,0 +1,61 @@
+{
+  "source": "Open Food Facts (countries_tags_en=china)",
+  "license": "ODbL (data) / CC BY-SA 3.0 (images)",
+  "remote_total_estimate": 1931,
+  "raw_records_scanned": 1000,
+  "valid_chinese_skus": 467,
+  "coverage": {
+    "image_url": {
+      "count": 421,
+      "rate_pct": 90.1
+    },
+    "ingredients_text": {
+      "count": 238,
+      "rate_pct": 51.0
+    },
+    "allergens": {
+      "count": 144,
+      "rate_pct": 30.8
+    },
+    "nutrition": {
+      "count": 266,
+      "rate_pct": 57.0
+    },
+    "parsed_size": {
+      "count": 354,
+      "rate_pct": 75.8
+    },
+    "brand": {
+      "count": 378,
+      "rate_pct": 80.9
+    }
+  },
+  "categories": {
+    "综合食品›其他包装食品": 148,
+    "休闲零食›综合零食›饼干坚果与小食": 88,
+    "饮料冲调›包装饮品›综合饮料": 79,
+    "乳制品›液态奶与酸奶›牛奶与酸奶": 65,
+    "饮料冲调›茶饮与咖啡›即饮茶与咖啡": 34,
+    "粮油米面与烘焙›调味品›酱油与复合调味": 25,
+    "粮油米面与烘焙›米面速食›面条米面与速食": 15,
+    "粮油米面与烘焙›早餐烘焙›麦片与面包": 9,
+    "饮料冲调›植物蛋白饮料›豆奶与植物奶": 4
+  },
+  "dietary_tags": {
+    "low_fat": 122,
+    "sugar_free": 49,
+    "low_sugar": 37,
+    "high_protein": 37,
+    "whole_grain": 6
+  },
+  "allergens_distribution": {
+    "milk": 76,
+    "gluten": 57,
+    "soybeans": 45,
+    "eggs": 30,
+    "sesame": 16,
+    "tree_nuts": 14,
+    "peanuts": 8,
+    "fish": 1
+  }
+}

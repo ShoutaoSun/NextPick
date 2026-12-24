@@ -16,6 +16,7 @@ export class ContextPanel {
         this.history = document.getElementById(DOM_IDS.HISTORY_PANEL);
         this.more = this.history.querySelector('.history-more');
         this.historyStatus = this.history.querySelector('[role="status"]');
+        this.working = document.getElementById('context-working');
         this.preferences = document.getElementById(DOM_IDS.CONTEXT_PREFERENCES);
         this.summary = document.getElementById(DOM_IDS.CONTEXT_SUMMARY);
         this.sessions = document.getElementById(DOM_IDS.CONTEXT_SESSIONS);
@@ -76,7 +77,22 @@ export class ContextPanel {
         }
     }
 
-    renderMemory({ preferences, conversationSummary }) {
+    renderMemory({ preferences, conversationSummary, task = {} }) {
+        if (this.working) {
+            const labels = [];
+            if (task.maxPrice != null) labels.push(`预算上限：¥${task.maxPrice}`);
+            if (task.category) labels.push(`品类限定：${task.category}`);
+            if (task.minRating != null) labels.push(`最低评分：${task.minRating}★`);
+            for (const term of task.excludeTerms || []) {
+                labels.push(`排除：${term}`);
+            }
+            this.working.replaceChildren(...labels.map((label) => {
+                const item = document.createElement('li');
+                item.textContent = label;
+                return item;
+            }));
+            this.working.nextElementSibling.hidden = labels.length > 0;
+        }
         this.preferences.replaceChildren(...preferences.map((preference) => {
             const item = document.createElement('li');
             item.textContent = preference;

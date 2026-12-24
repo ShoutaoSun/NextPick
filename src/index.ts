@@ -43,6 +43,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'client')));
+app.use('/catalog-images', express.static(path.join(__dirname, '../.local-data/images'), { maxAge: '7d' }));
 
 // initialize routes
 app.use('/', indexRouter);

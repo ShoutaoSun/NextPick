@@ -87,6 +87,24 @@ export function fetchSessionMessages(sessionId) {
 }
 
 /**
+ * Removes one active working-memory constraint from the current session task.
+ * @param {string} sessionId
+ * @param {string} field - 'maxPrice' | 'minRating' | 'category' | 'excludeTerm'
+ * @param {string} [value]
+ */
+export async function removeTaskConstraint(sessionId, field, value = '') {
+    const params = new URLSearchParams({ field });
+    if (value) params.set('value', value);
+    const res = await fetch(`/api/ai/chat/task/${encodeURIComponent(sessionId)}?${params.toString()}`, {
+        method: 'DELETE'
+    });
+    if (!res.ok) {
+        throw new Error('移除条件失败');
+    }
+    return res.json();
+}
+
+/**
  * Reads the server's stream of events and returns the last one, which carries the full reply.
  * What the assistant is doing, the reply's text and its attachments arrive first, as they are ready.
  * @param {Response} res
@@ -181,6 +199,7 @@ export async function sendChatMessage(userId, sessionId, message, options = {}) 
             usage: data.usage,
             attachments: data.attachments,
             suggestedFollowUps: data.suggestedFollowUps,
+            task: data.task || {},
             responseTime
         }
         chatData.addMessage(sessionId, chatMessageObject);

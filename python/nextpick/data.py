@@ -75,6 +75,9 @@ class RedisRepository:
         value = await self.redis.get(self.key(f"session:{session_id}:task"))
         return json.loads(value) if value else {}
 
+    async def save_task(self, session_id, task):
+        await self.redis.set(self.key(f"session:{session_id}:task"), encode(task))
+
     async def save_turn(self, user_id, session_id, message, reply, attachments, task):
         now = utc_now()
         messages = [
@@ -115,13 +118,134 @@ class RedisRepository:
             first = next((item for item in messages if item["role"] == "user"), {})
             sessions.append({"sessionId": identifier, "title": first.get("content", ""), "startedAt": first.get("createdAt")})
         return {"preferences": await self.preferences(user_id), "conversationSummary": None,
+                "task": await self.task(session_id),
                 "sessions": sessions, "hasMore": len(ids) > page_size}
+
+
+def map_unified_bucket(domain_zh: str, taxonomy_path: str) -> str:
+    """Map ShopSimulator / extended Chinese taxonomy_path (never broad domain_zh) to UI buckets."""
+    path = taxonomy_path or ""
+    if any(word in path for word in ("洗护", "清洁", "洗衣", "身体乳", "口腔", "牙刷", "热水瓶", "煎锅", "平底锅", "烘焙模具", "咖啡器具", "厨房", "餐饮具", "日用", "家居")):
+        return "Kitchen, Garden & Pets"
+    if any(word in path for word in ("鲜肉", "肉禽", "鲜蛋", "蛋类", "水产", "海鲜")):
+        return "Eggs, Meat & Fish"
+    if any(word in path for word in ("新鲜蔬菜", "叶菜", "蔬菜")):
+        return "Fruits & Vegetables"
+    if any(word in path for word in ("奶粉", "奶精", "炼乳", "烘焙馅料", "乳制品", "液态奶", "酸奶", "面包")):
+        return "Bakery, Cakes & Dairy"
+    if any(word in path for word in ("调味品", "复合调味汁", "大米", "米面", "食用油")):
+        return "Foodgrains, Oil & Masala"
+    if any(word in path for word in ("胶囊咖啡", "咖啡液", "茶粉", "再加工茶", "酒类", "伏特加", "包装饮品", "植物蛋白饮料", "茶饮与咖啡")):
+        return "Beverages"
+    if any(word in path for word in ("速食", "植物肉", "人造肉", "零食", "饼干", "坚果", "巧克力", "糖果")):
+        return "Snacks & Branded Foods"
+    return "Foodgrains, Oil & Masala"
+
+
+def import_unified_catalog(settings: Settings):
+    skus_path = ROOT / ".artifacts/unified_catalog/skus.jsonl"
+    offers_path = ROOT / ".artifacts/unified_catalog/offers.jsonl"
+    offers_by_sku: dict[str, list[dict]] = {}
+    with offers_path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            offer = json.loads(line)
+            offers_by_sku.setdefault(offer["sku_id"], []).append(offer)
+
+    dietary_zh = {
+        "sugar_free": "无糖", "low_sugar": "低糖", "low_fat": "低脂/脱脂",
+        "high_protein": "高蛋白", "whole_grain": "全麦/燕麦",
+    }
+    allergen_zh = {
+        "peanuts": "花生", "milk": "乳制品", "gluten": "麸质/小麦",
+        "soybeans": "大豆", "tree_nuts": "坚果", "eggs": "鸡蛋",
+        "sesame": "芝麻", "fish": "鱼类", "shellfish": "甲壳类",
+    }
+
+    products = []
+    with skus_path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            sku = json.loads(line)
+            sku_offers = sorted(offers_by_sku.get(sku["sku_id"], []), key=lambda item: item["price_cny"])
+            image_path = (sku.get("image_path") or "").strip()
+            if not sku_offers or not image_path.startswith("/"):
+                continue
+            lowest = sku_offers[0]["price_cny"]
+            highest = max(
+                (item.get("original_price_cny") or item["price_cny"]) for item in sku_offers
+            )
+            taxonomy = sku.get("taxonomy") or {}
+            taxonomy_path = taxonomy.get("full_path") or ""
+            levels = taxonomy.get("levels") or []
+            option_label = (sku.get("option_label") or "").strip()
+            display_name = f"{sku['title']}（{option_label}）" if option_label and option_label not in sku["title"] else sku["title"]
+
+            tags_cn = [dietary_zh.get(tag, tag) for tag in sku.get("dietary_tags") or []]
+            allergens_cn = [allergen_zh.get(item, item) for item in sku.get("allergens") or []]
+            desc_parts = [f"共 {len(sku_offers)} 家店铺报价：¥{lowest:.2f}～¥{sku_offers[-1]['price_cny']:.2f}"]
+            if taxonomy_path:
+                desc_parts.append(f"分类：{taxonomy_path}")
+            if tags_cn:
+                desc_parts.append("标签：" + "、".join(tags_cn))
+            if allergens_cn:
+                desc_parts.append("含过敏原：" + "、".join(allergens_cn))
+            if sku.get("ingredients_text"):
+                desc_parts.append("配料：" + sku["ingredients_text"][:100])
+
+            compact_offers = [
+                {
+                    "shopId": item["shop_id"],
+                    "shopName": item["shop_name"],
+                    "priceCny": item["price_cny"],
+                    "offerKind": item["offer_kind"],
+                    "promoTag": item.get("promo_tag"),
+                    "minOrderCny": item.get("min_order_cny", 0),
+                    "shippingFeeCny": item.get("shipping_fee_cny", 0),
+                }
+                for item in sku_offers[:6]
+            ]
+
+            products.append({
+                "id": sku["sku_id"],
+                "spuId": sku["spu_id"],
+                "name": display_name,
+                "optionLabel": option_label,
+                "category": map_unified_bucket(taxonomy.get("domain_zh", ""), taxonomy_path),
+                "subCategory": levels[-1] if levels else "",
+                "taxonomyPath": taxonomy_path,
+                "brand": sku.get("brand") or "",
+                "salePrice": round(float(lowest), 2),
+                "marketPrice": round(float(highest), 2),
+                "type": levels[-1] if levels else sku.get("source", ""),
+                "rating": 4.8 if sku.get("verified_status") == "verified" else 4.6,
+                "description": "；".join(desc_parts),
+                "ingredientsText": sku.get("ingredients_text") or "",
+                "allergens": allergens_cn,
+                "dietaryTags": tags_cn,
+                "offers": compact_offers,
+                "offerCount": len(sku_offers),
+                "image": sku.get("image_path") or "",
+                "imageKind": sku.get("image_kind") or "",
+                "isOnSale": lowest < highest,
+                "discount": round((1 - lowest / highest) * 100) if highest > 0 else 0,
+                "currency": "CNY",
+                "dataSource": f"NextPick-{sku.get('source', 'unified')}",
+            })
+            if len(products) >= settings.max_products:
+                break
+    return products, "纯内地统一中文商品库（ShopSimulator + Open Food Facts + 发改委公示）"
 
 
 def import_catalog(settings: Settings):
     if settings.app_mode == "demo":
         path = Path(__file__).resolve().parents[1] / "data/demo-products.json"
         return json.loads(path.read_text()), "中文固定样例（演示数据）"
+    unified_skus = ROOT / ".artifacts/unified_catalog/skus.jsonl"
+    if settings.catalog_source == "unified" and unified_skus.exists():
+        return import_unified_catalog(settings)
     path = ROOT / "src/modules/products/data/bigbasket-products.csv"
     products = []
     excluded = {"Beauty & Hygiene", "Cleaning & Household", "Baby Care"}

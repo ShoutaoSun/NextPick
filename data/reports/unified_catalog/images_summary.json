@@ -1,0 +1,17 @@
+{
+  "total_skus": 7697,
+  "covered_skus": 7547,
+  "coverage_pct": 98.05,
+  "missing_honest_fallback_skus": 150,
+  "unique_external_urls": 5662,
+  "cached_external_urls": 5540,
+  "external_cache_rate_pct": 97.8,
+  "unique_local_image_files": 5556,
+  "total_cached_webp_mb": 234.65,
+  "by_image_kind": {
+    "product_exact": 5231,
+    "spu_fallback": 2300,
+    "none": 150,
+    "category_representative": 16
+  }
+}
