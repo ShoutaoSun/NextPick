@@ -1,0 +1,408 @@
+{
+  "kiwi": {
+    "image": "/images/essentials/kiwi.webp",
+    "source_url": "https://images.unsplash.com/photo-1747933039734-27d662ffb648?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "b08cd6dd8a40522da8ea66a1eea91b02c8614861bb2737ee5becf3be07d8f2a8"
+  },
+  "pear": {
+    "image": "/images/essentials/pear.webp",
+    "source_url": "https://upload.wikimedia.org/wikipedia/commons/a/a7/Asian.pear-Pyrus.pyrifolia-06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "license": "CC BY-SA 2.0",
+    "sha256": "60cc9b404ae61461abacdf2449a8c77431512bc83179d8c50801b19aff5c9996"
+  },
+  "dragonfruit": {
+    "image": "/images/essentials/dragonfruit.webp",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Dragon_fruit_CM.jpg/960px-Dragon_fruit_CM.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 3.0",
+    "sha256": "4d765ee17bf91c493907c4b206f90c5db2eac73c96ad4c3fa1013c962791b6ad"
+  },
+  "mango": {
+    "image": "/images/essentials/mango.webp",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/DSCF0275_A_colorful_pile_of_ripe_and_unripe_mangoes_displayed_for_sale_at_a_market_stall_with_handwritten_yellow_price_signs_in_the_background.jpg/960px-DSCF0275_A_colorful_pile_of_ripe_and_unripe_mangoes_displayed_for_sale_at_a_market_stall_with_handwritten_yellow_price_signs_in_the_background.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "sha256": "1616a2c11f8ab463f42b4042df2dff34225258250b4b8b74c82f6216b760bf8d"
+  },
+  "pork-belly": {
+    "image": "/images/essentials/pork-belly.webp",
+    "source_url": "https://images.unsplash.com/photo-1595356161904-6708c97be89c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "3487ef3e59ef5fa7418659852a4afc0c17b3c3ed015891ed20a5fc1f6da21a08"
+  },
+  "orange": {
+    "image": "/images/essentials/orange.webp",
+    "source_url": "https://images.unsplash.com/photo-1641139004635-f5be242e71d3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "6b3b6e3e84d3b34d0691267623db78101eeaeaece9f5436fde8e9fb2b1bb36b7"
+  },
+  "watermelon": {
+    "image": "/images/essentials/watermelon.webp",
+    "source_url": "https://images.unsplash.com/photo-1581074817932-af423ba4566e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "dcde838a535a9fc587afcf2bffa619bdbfd0aa5afc02aa72c5e45a6b5e2cb349"
+  },
+  "yili-jindian-pure": {
+    "image": "/images/essentials/yili-jindian-pure.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://m.360buyimg.com/mobilecms/s750x750_jfs/t1/74984/31/24189/142456/649ea22bF81436011/375e2e01975135ab.jpg!q80.dpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "bfd5b0a40f31923843763d6eb7159d5db3508a3633810afe69db7ea401a659f4"
+  },
+  "yili-jindian-skim": {
+    "image": "/images/essentials/yili-jindian-skim.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img.alicdn.com/imgextra/i2/2208196058175/O1CN01BSMjuX2AGCb9fV6iW_!!2208196058175.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "73b31a2e7f047d272925c2655291cc51a2b0c77ead1a8fec403d2704fa59da63"
+  },
+  "mengniu-telunsu": {
+    "image": "/images/essentials/mengniu-telunsu.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img14.360buyimg.com/n1/s720x720_jfs/t1/387420/21/11794/79427/696f5884Fb1ec84ac/0083320320cf62b5.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "56d766505c87a403fae9b2d199bcc443bfc688601de455601a5a5c2b952749ef"
+  },
+  "mengniu-lowfat": {
+    "image": "/images/essentials/mengniu-lowfat.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://m.360buyimg.com/mobilecms/s750x750_jfs/t1/217441/19/30388/116828/64636b36F33290622/d1a971a061b62cbc.jpg!q80.dpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "0b4d9b7f15dfaa320da777e0bf0d4c3a63b0f67f45254de9dc79ffc2e82b1cf8"
+  },
+  "guangming-youbei": {
+    "image": "/images/essentials/guangming-youbei.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://m.360buyimg.com/mobilecms/s750x750_jfs/t1/135210/22/18110/297395/60c1d89eE4a767be2/c4cfabec9e1db812.jpg!q80.dpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "4025d1c5b6e275ee4a5f401ee0f8c218e393988defd91a45fa012a4389c2fda7"
+  },
+  "sanyuan-skim": {
+    "image": "/images/essentials/sanyuan-skim.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img13.360buyimg.com/n1/s720x720_jfs/t1/337995/17/6584/123937/68b92e0cF5cc7e48c/8eeb971b5d8183f4.png",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "96d01013da1d64ff6420c283ba13521164435deaf92626785a680cbae61048fe"
+  },
+  "yili-shuhua": {
+    "image": "/images/essentials/yili-shuhua.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img11.360buyimg.com/n1/s720x720_jfs/t1/339386/29/16773/88670/68dce539Fdbfae461/5ad3ec44a2f0ae40.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "c748809fefc4048b3d05de8e1262b7ba3c2dc8e2ba410d88d3aff5897be031a8"
+  },
+  "deya-skim": {
+    "image": "/images/essentials/deya-skim.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img.alicdn.com/i2/1848432360/O1CN01jOcOkj1TIvjIPW5Jx_!!1848432360.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "ad3371bcb3c40a8b0b7f2f7de892679ba64fd552f5ad71838ad5e3a51a0191c9"
+  },
+  "shengmu-skim": {
+    "image": "/images/essentials/shengmu-skim.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img12.360buyimg.com/n1/s720x720_jfs/t1/288516/3/26579/222749/689d55f8Fe6a61829/c2a35223dcf58df6.png",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "4a2b04c73445934a73e1b17bb16c50b4a02443e8bce1d4167fecde534b14c221"
+  },
+  "jianai-yogurt-0sugar": {
+    "image": "/images/essentials/jianai-yogurt-0sugar.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img11.360buyimg.com/n1/s720x720_jfs/t1/380232/35/23055/193917/6960dec3Fd7d3f1e4/3d207c11686c13dd.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "5db1e4201cfd7cf281f89c19b75be67750ecd81541421a282792f4b03876e50c"
+  },
+  "beihai-yogurt-0sugar": {
+    "image": "/images/essentials/beihai-yogurt-0sugar.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img14.360buyimg.com/pop/jfs/t1/95486/6/37708/45218/64756062F8366acd4/d583d511869f51ca.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "258dbbf73523479d56ed0036e0b355cef1342673af791d82a24a487d160cd04d"
+  },
+  "vitasoy-nosugar": {
+    "image": "/images/essentials/vitasoy-nosugar.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img12.360buyimg.com/n1/s720x720_jfs/t1/396538/36/16005/167139/69a50208Fa7c31130/00833203207bb4a5.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "c2d208edbe8dee1ae565656f50e33370652446cd9cd8aa9936355672a310aae5"
+  },
+  "oatly-oatmilk": {
+    "image": "/images/essentials/oatly-oatmilk.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://m.360buyimg.com/mobilecms/s750x750_jfs/t1/108069/9/40727/90359/64a7caaaFef92bd1e/f382d59ecfbbb67c.jpg!q80.dpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "e2a2d8feec80f7543900cc2739f8bb89242003bcb5a94e8fc62e1b9d7d52f371"
+  },
+  "apple-fuji": {
+    "image": "/images/essentials/apple-fuji.webp",
+    "image_kind": "category_representative",
+    "source_url": "https://img11.360buyimg.com/n1/s720x720_jfs/t1/104149/2/43564/221347/66cd7700F6fe1b638/0190481aaeb0915b.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "05ae25a498aa39dfa7440c98806f6fe6f86a7f8a37d4690b1ae91e3d886819c1"
+  },
+  "apple-akesu": {
+    "image": "/images/essentials/apple-akesu.webp",
+    "image_kind": "category_representative",
+    "source_url": "https://img12.360buyimg.com/n1/s720x720_jfs/t1/406490/36/19593/898128/69ca66f6Facff1748/0935320320789360.png",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "32fe25b4cd137cc951b228d2bb4038720f929f5dd1bd1b86806b1393bde1eec3"
+  },
+  "banana-hainan": {
+    "image": "/images/essentials/banana-hainan.webp",
+    "image_kind": "category_representative",
+    "source_url": "https://img14.360buyimg.com/n1/s720x720_jfs/t1/306556/15/18102/92205/6875d364F5c5d0ce0/987f8a08c46066d1.png",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "703552551759547799b47d116d2ede3abdaa30534a0a6146a8c339b210a544b8"
+  },
+  "strawberry-dandong": {
+    "image": "/images/essentials/strawberry-dandong.webp",
+    "image_kind": "category_representative",
+    "source_url": "https://m.360buyimg.com/mobilecms/s750x750_jfs/t1/167871/3/2713/165108/60018296Eec1cffca/90730b759f4cbe7a.jpg!q80.dpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "a0b53cf2bdc5cf6ce8d45b76d8519c6fda4a48e54d4af708c6fab6267525efc3"
+  },
+  "blueberry-yunnan": {
+    "image": "/images/essentials/blueberry-yunnan.webp",
+    "image_kind": "category_representative",
+    "source_url": "https://img11.360buyimg.com/n1/s720x720_jfs/t1/398552/2/10713/55085/69a6dc13F347cf013/008332032038b8b2.png",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "176c9706f4bde0fee72ff4a274fb62c6b6c0cd4d872d222cd5e08b022ddd2285"
+  },
+  "grape-shine": {
+    "image": "/images/essentials/grape-shine.webp",
+    "image_kind": "category_representative",
+    "source_url": "https://img14.360buyimg.com/n1/s720x720_jfs/t20260821/294981/7/22085/130170/68a61d93F804ba6ed/bb7a6846080a96b6.png",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "efaaba517369d14af08a98b1c22a51c8d89b6fdd3ec0143764704145815dc54e"
+  },
+  "quaker-oats": {
+    "image": "/images/essentials/quaker-oats.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://imgservice.suning.cn/uimg1/b2c/image/T2yLvjjIfnTah8k5lhUlMQ.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "d6fb109798acaf868eec6c743c873bb487581f6bba5caf525c8cc687a0650151"
+  },
+  "seamild-oats": {
+    "image": "/images/essentials/seamild-oats.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img11.360buyimg.com/n1/s720x720_jfs/t1/278085/28/501/156041/67cea397F9ca65f4a/6e74093584e78f43.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "0ac51f0588d6a8896c5441dfb1af32ac9188be3710b8342dbc5b83f2c692caad"
+  },
+  "wholewheat-toast": {
+    "image": "/images/essentials/wholewheat-toast.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img13.360buyimg.com/n1/s720x720_jfs/t1/88708/37/35288/50109/65588152F7196add0/9dbe462238de0a1a.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "3442ea2cf602f16606c12c2902fc2be3b6d75b34a1517a0d9fb007bcf88dc750"
+  },
+  "milk-toast": {
+    "image": "/images/essentials/milk-toast.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img12.360buyimg.com/n1/s720x720_jfs/t1/337669/31/27843/212005/690702f4F9422912c/14927ae60358211f.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "d14978190d06c512b484ca7579eb66258d4d96e8fbc53549f19edf9189bdce46"
+  },
+  "huangtian-eggs": {
+    "image": "/images/essentials/huangtian-eggs.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img13.360buyimg.com/n1/s720x720_jfs/t1/377042/36/10513/133824/693d39c7Fdbe293fe/3bbecb40ad7060b3.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "91a010cd70d5b26b39a16af623efb601e0bc735ba1d4708d651dea50c3f001ba"
+  },
+  "chicken-breast-fit": {
+    "image": "/images/essentials/chicken-breast-fit.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://m.360buyimg.com/mobilecms/s750x750_jfs/t1/118624/22/9613/150771/5ede0fb1E0fcbf980/1b434496c31118c7.jpg!q80.dpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "8cc7a64557b6b00f8d5fe024ac463cd3e7396599abb07b9b0c3a5a1cdcd8f1c3"
+  },
+  "pork-ribs-fresh": {
+    "image": "/images/essentials/pork-ribs-fresh.webp",
+    "image_kind": "category_representative",
+    "source_url": "https://img10.360buyimg.com/n1/s720x720_jfs/t1/241630/36/12490/65325/6676d2dbF5731b343/0d7dc063815cf0c1.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "c2dd30de480d8b0c45bf64202ef21fe57283e806d56527c82f50040880714df8"
+  },
+  "beef-brisket": {
+    "image": "/images/essentials/beef-brisket.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://m.360buyimg.com/mobilecms/s750x750_jfs/t1/179912/21/1617/323719/608b993cE6f756613/be67d844468002ad.jpg!q80.dpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "1490525f3e44aa7fdf4e046e87f8f9c63dca2367dd454d605d0bc8a02abdc90c"
+  },
+  "shrimp-fresh": {
+    "image": "/images/essentials/shrimp-fresh.webp",
+    "image_kind": "category_representative",
+    "source_url": "https://img10.360buyimg.com/n1/s720x720_jfs/t1/208881/5/37415/132380/6541fbf7F831982d4/73d519d890f5944b.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "1d6a1848efd273ffcd6d6d873d59ccf9ec6018a9786aeedf059553a09ba56deb"
+  },
+  "salmon-fillet": {
+    "image": "/images/essentials/salmon-fillet.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img.alicdn.com/bao/uploaded/i2/2211517965540/O1CN01F3YQrR1qnN9fUINYW_!!0-item_pic.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "34a2eeb4cdc9b9e3690427d8ecc1497868051d395f7dd39c88955b0c92d917d1"
+  },
+  "nongfu-oriental-jasmine": {
+    "image": "/images/essentials/nongfu-oriental-jasmine.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img14.360buyimg.com/n1/s720x720_jfs/t1/280231/24/8435/35773/67e193f4F57e12519/3417d934334d1d4c.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "45dab8bf0494e965a2bb719786ab2aa80e3edb7d8213e3b2ff304f0affb356a6"
+  },
+  "suntory-oolong": {
+    "image": "/images/essentials/suntory-oolong.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img11.360buyimg.com/n1/s720x720_jfs/t1/396870/7/2725/128409/698ed6bfFe534bbcd/0083320320aabcb1.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "5a6b78564dc885e206d055f8fbb1ee20a13697f73a226a9b5781adb3ecf90833"
+  },
+  "genki-sparkling": {
+    "image": "/images/essentials/genki-sparkling.webp",
+    "image_kind": "product_exact",
+    "source_url": "http://img13.360buyimg.com/n1/s800x800_jfs/t1/184545/5/11153/148117/60d6b6d0E2b401a26/824e848066ebbb9d.png",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "0ed460fd38de77d551899312190a03f9708f2c72d2bd35198eb4c7660184aa99"
+  },
+  "nongfu-water": {
+    "image": "/images/essentials/nongfu-water.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img10.360buyimg.com/n1/s720x720_jfs/t1/313303/17/8993/94992/684b8617F337e44b7/be20c2e025ffad82.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "da2445020d337a43cbd41cba41f115f7b65329d197d86ca86e5dad3d223e5987"
+  },
+  "if-coconut-water": {
+    "image": "/images/essentials/if-coconut-water.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img10.360buyimg.com/n1/s720x720_jfs/t1/303290/4/12088/109093/68401ed5F7771c53c/5e1a390636119f75.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "c19d2a90e7f1bde5a1387df684a88883fffe91d80ac3c365853382c3081c6568"
+  },
+  "three-squirrels-nuts-nopeanut": {
+    "image": "/images/essentials/three-squirrels-nuts-nopeanut.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img14.360buyimg.com/n1/s720x720_jfs/t1/364107/2/6702/186428/69281929F1e9a1dca/a8f9725f85e5c84b.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "c25c85d06149bfdf6e87c9cbb645d07836114c61e41aae9ccb4ca8f2eafad40d"
+  },
+  "liangpin-almonds": {
+    "image": "/images/essentials/liangpin-almonds.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img.alicdn.com/imgextra/i2/1110305677/O1CN012XdkUg1ro7KnklPjf_!!1110305677.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "ea7c1f56fdd3bc2191c5e8e89ba8c25306a1fced802028e12d2751a7038ecc38"
+  },
+  "qiaqia-peanuts": {
+    "image": "/images/essentials/qiaqia-peanuts.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img10.360buyimg.com/n1/s720x720_jfs/t1/282504/12/11456/95322/67e7d313Fe0ce9e2e/0d4d4378a92dde21.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "b5c83ea3be962a7e4b27efb18789cf3b43706941ffc8878c5ba1c6f12c777f54"
+  },
+  "soda-crackers-0sugar": {
+    "image": "/images/essentials/soda-crackers-0sugar.webp",
+    "image_kind": "product_exact",
+    "source_url": "http://img13.360buyimg.com/n1/s800x800_jfs/t1/143974/31/21646/446072/6180153bEd7644a46/528f1a4cfdea1611.png",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "d85434b3d16dbf4f8e8071bab9998478daa3539ce2cb751ccd394104a07ba301"
+  },
+  "dark-chocolate-85": {
+    "image": "/images/essentials/dark-chocolate-85.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img.alicdn.com/bao/uploaded/i4/2204194480949/O1CN01E8uIFu1Isgkp7vtPd_!!0-item_pic.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "7ccb6d41f841c751953113988372d2774f93bde4daee1af66e960798d5c9bddd"
+  },
+  "seaweed-crispy": {
+    "image": "/images/essentials/seaweed-crispy.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img12.360buyimg.com/n1/jfs/t1/65790/8/16420/486696/5dde37b0Efef41cf8/410a1ff51f50efe0.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "33ed53cad442e565fd373ca194b33314ff117d9085ef92c7c217daaad5935274"
+  },
+  "beef-jerky-fit": {
+    "image": "/images/essentials/beef-jerky-fit.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img13.360buyimg.com/n1/s720x720_jfs/t1/319463/20/17263/169159/687de791F9e8160cc/30ed34c68f77f2b7.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "aef954b3777f33766b142169196316133bb94710c3dc41714f6a7ebb7037aea9"
+  },
+  "wuchang-rice": {
+    "image": "/images/essentials/wuchang-rice.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img12.360buyimg.com/n1/s720x720_jfs/t1/380912/27/3554/89091/693becd4F3ceedcb9/80650850d3f11283.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "eb051f1dc2d8d2c3e8f14296c852fde75428c226c5e1abd37cf185a1027c62ca"
+  },
+  "luhua-peanut-oil": {
+    "image": "/images/essentials/luhua-peanut-oil.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img12.360buyimg.com/n1/jfs/t1/149716/1/19735/86555/5fe59863Ea1427a5a/9844ef3c1af1e557.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "aa118f2e71a1426183f6b2b29646d705fc8dbad978809ecec000d75402016858"
+  },
+  "olive-oil-extra": {
+    "image": "/images/essentials/olive-oil-extra.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://imgservice.suning.cn/uimg1/b2c/image/DBXnUNeK01MYEaE3mnSNcA.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "8cb15385583f544c364ced6877431e4dddd83d8704edb5262cfcb905ab35d688"
+  },
+  "qianhe-soysauce-0": {
+    "image": "/images/essentials/qianhe-soysauce-0.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img.alicdn.com/i3/2200827122457/O1CN01Ivypyi1U1Lypx1y7k_!!2200827122457.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "55a3cb3ff6936ebbf5e951ac8d1ac95cb7b751d35da309491b53509321d8a72a"
+  },
+  "buckwheat-noodles": {
+    "image": "/images/essentials/buckwheat-noodles.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img.alicdn.com/bao/uploaded/i4/2200778421287/O1CN013eoLEf1LNUWedj2p3_!!2-item_pic.png",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "b3c51db63e6965ca78595fda7b2aeddad516539f5020a29ef946f8fe536aa012"
+  },
+  "vinda-tissue": {
+    "image": "/images/essentials/vinda-tissue.webp",
+    "image_kind": "product_exact",
+    "source_url": "http://img13.360buyimg.com/n1/s800x800_jfs/t1/174832/37/24363/319936/628e3aacEed9d9328/88283d2e25778c8c.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "f1338896582d448b427cb284101896627ad045e11f0dbb3e00469cd5cf074e69"
+  },
+  "breeze-roll-paper": {
+    "image": "/images/essentials/breeze-roll-paper.webp",
+    "image_kind": "product_exact",
+    "source_url": "http://img13.360buyimg.com/n1/s800x800_jfs/t1/203368/27/14075/112273/61838f18Eb7fdf489/bffdfdc8e6d3a3ee.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "270f3a377b91f69869e1e51feeb1455d81e574a36c8d942a3bf486b646743442"
+  },
+  "tempo-wet-wipes": {
+    "image": "/images/essentials/tempo-wet-wipes.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img.alicdn.com/i1/3157765783/O1CN01qNRNT01safBZx8pO4_!!3157765783.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "f778adc0d81a4cd841c86437ce476c9bbd1843eb98164ce8baf0f79ec771066f"
+  },
+  "liby-dish-soap": {
+    "image": "/images/essentials/liby-dish-soap.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img13.360buyimg.com/n1/s720x720_jfs/t1/343408/2/21435/66396/690d78ecFd5f14ea2/982d06a1fbe74497.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "84d87ed41c7ba478dcd44b00328e8b765dedcfa488967f3751feb8e8b3a73e15"
+  },
+  "bluemoon-laundry": {
+    "image": "/images/essentials/bluemoon-laundry.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img12.360buyimg.com/n0/jfs/t1/263467/18/5381/152532/67720f0fF68794e42/d47ff2c581d2240d.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "7a996e4e03bd035a04e9ed53d3ad0fbe46b1a067e3d9e089e34844280ec94b65"
+  },
+  "renyang-a2": {
+    "image": "/images/essentials/renyang-a2.webp",
+    "image_kind": "product_exact",
+    "source_url": "https://img.alicdn.com/imgextra/i4/2216076026722/O1CN01jZcnTS1zWjS1kvrde_!!2216076026722.jpg",
+    "license": "E-commerce product packshot (demo)",
+    "sha256": "83738dee449dd5846076a258c7f397ba203743f5705eac264b32f19a56af2b1b"
+  }
+}

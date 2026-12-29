@@ -204,7 +204,11 @@ def run(concurrency: int = 24, offline: bool = False, force_refresh: bool = Fals
         if sku.image_url and sku.image_url in cached_urls:
             final_path = f"/catalog-images/{cached_urls[sku.image_url].name}"
             final_kind = sku.image_kind or "product_exact"
-        elif sku.image_path and sku.image_path.startswith("/images/produce/") and (ROOT / "src/client" / sku.image_path.lstrip("/")).exists():
+        elif (
+            sku.image_path
+            and (sku.image_path.startswith("/images/produce/") or sku.image_path.startswith("/images/essentials/"))
+            and (ROOT / "src/client" / sku.image_path.lstrip("/")).exists()
+        ):
             final_path = sku.image_path
             final_kind = "category_representative"
         else:

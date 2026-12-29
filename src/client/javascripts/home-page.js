@@ -41,13 +41,6 @@ export class ShoppingApp {
         this.userId = session.userId;
         this.sessionId = session.sessionId;
 
-        this.cartCount = new CartCount(CSS_SELECTORS.CART_COUNT);
-        this.cartCount.load(this.userId);
-        this.cartButton = new CartButton(
-            (result) => this.handleCartSuccess(result),
-            (error) => this.handleCartError(error)
-        );
-
         this.productView = new ProductView(
             DOM_IDS.CANVAS,
             DOM_IDS.CLOSE_PRODUCT_VIEW,
@@ -56,6 +49,13 @@ export class ShoppingApp {
                 (result) => this.handleCartSuccess(result),
                 (error) => this.handleCartError(error)
             )
+        );
+
+        this.cartCount = new CartCount(CSS_SELECTORS.CART_COUNT, (product) => this.productView.open(product));
+        this.cartCount.load(this.userId);
+        this.cartButton = new CartButton(
+            (result) => this.handleCartSuccess(result),
+            (error) => this.handleCartError(error)
         );
 
         this.resultsView = new ResultsView(
@@ -72,7 +72,13 @@ export class ShoppingApp {
 
         this.contextPanel = new ContextPanel(
             () => ({ userId: this.userId, sessionId: this.sessionId }),
-            (sessionId) => this.loadSession(sessionId)
+            (sessionId) => this.loadSession(sessionId),
+            (deletedSessionId) => {
+                if (deletedSessionId === null || deletedSessionId === this.sessionId) {
+                    const nextSession = this.sessionManager.startNewSession?.() || this.sessionManager.initializeSession();
+                    this.handleNewChat(nextSession);
+                }
+            }
         );
 
         this.chatInput = new ChatInput(
@@ -247,7 +253,7 @@ export class ShoppingApp {
     }
 
     handleCartSuccess(result) {
-        NotificationSystem.success(`${result.message}`);
+        NotificationSystem.success('已添加');
         this.cartCount.update(result.cartSummary.summary.totalItems);
     }
 
@@ -318,9 +324,6 @@ export class ShoppingApp {
         }
         if (task.category) {
             chips.push({ label: `品类：${task.category}`, field: 'category', value: '' });
-        }
-        if (task.minRating != null) {
-            chips.push({ label: `评分 ≥ ${task.minRating}`, field: 'minRating', value: '' });
         }
         for (const term of task.excludeTerms || []) {
             chips.push({ label: `排除：${term}`, field: 'excludeTerm', value: term });

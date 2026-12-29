@@ -38,3 +38,38 @@ export async function loadCart(userId) {
     if (!cart.success) throw new Error(cart.error || '购物车加载失败');
     return cart;
 }
+
+export async function updateCartQuantity(userId, productId, quantity) {
+    const res = await fetch('/api/cart/update', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, productId, quantity })
+    });
+    const result = await res.json();
+    if (!res.ok || !result.success) {
+        throw new Error(result.error || '更新数量失败');
+    }
+    return result.cartSummary;
+}
+
+export async function removeCartItem(userId, productId) {
+    const res = await fetch(`/api/cart/${encodeURIComponent(userId)}/${encodeURIComponent(productId)}`, {
+        method: 'DELETE'
+    });
+    const result = await res.json();
+    if (!res.ok || !result.success) {
+        throw new Error(result.error || '移除商品失败');
+    }
+    return result.cartSummary;
+}
+
+export async function clearCart(userId) {
+    const res = await fetch(`/api/cart/${encodeURIComponent(userId)}`, {
+        method: 'DELETE'
+    });
+    const result = await res.json();
+    if (!res.ok || !result.success) {
+        throw new Error(result.error || '清空购物车失败');
+    }
+    return result;
+}

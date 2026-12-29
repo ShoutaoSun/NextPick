@@ -15,7 +15,7 @@ export class CartButton {
                 buttonElement.disabled = true;
             },
             onSuccess: (result) => {
-                buttonElement.textContent = '✅';
+                buttonElement.textContent = '已添加';
 
                 if (this.onSuccess) {
                     this.onSuccess(result);

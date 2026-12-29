@@ -26,7 +26,6 @@ export function createProductSummaryCard(onProductAction, onProductOpen) {
         const shopperName = new URLSearchParams(window.location.search).get('name');
         const shopperQuery = shopperName ? `?${new URLSearchParams({ name: shopperName })}` : '';
         card.querySelector('.product-name').href = `/products/${encodeURIComponent(product.id)}${shopperQuery}`;
-        card.querySelector('.product-card-rating').textContent = product.rating ? `⭐ ${product.rating}` : '';
         const price = card.querySelector('.price');
         const usesYuan = product.currency === 'CNY';
         price.value = product.price;

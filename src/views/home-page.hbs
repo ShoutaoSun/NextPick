@@ -109,7 +109,6 @@
                 <div class="product-info">
                     <h4><a class="product-name"></a></h4>
                     <p class="product-price"><data class="price" title="商品价格"></data></p>
-                    <p class="product-card-rating"></p>
                     <button type="button" class="add-btn" title="加入购物车">🛒 加购</button>
                 </div>
             </li>
@@ -178,7 +177,7 @@
                 <template id="user-message-template">
                     <li class="message user-message">
                         <div class="message-content user-content">
-                            <p class="message-text"></p>
+                            <div class="message-text"></div>
                             <time class="message-time"></time>
                         </div>
                     </li>
@@ -187,7 +186,7 @@
                 <template id="assistant-message-template">
                     <li class="message assistant-message">
                         <div class="message-content assistant-content">
-                            <p class="message-text"></p>
+                            <div class="message-text"></div>
                             <time class="message-time"></time>
                         </div>
                     </li>
@@ -295,35 +294,47 @@
             <!-- What the assistant knows about the shopper, and the earlier sessions to continue -->
             <section class="context-panel" id="context-panel" aria-label="用户记忆" hidden>
                 <section class="context-section">
+                    <h3>本轮情境心智</h3>
+                    <div id="context-working-mind" class="mind-card"></div>
+                    <p class="context-empty">发起对话后，这里将实时展示本轮识别的购物情境、生效与挂起状态及主动推荐意图。</p>
+                </section>
+                <section class="context-section">
                     <h3>当前任务约束</h3>
                     <ul id="context-working" class="context-list"></ul>
                     <p class="context-empty">本轮暂未设置预算或排除条件。</p>
                 </section>
                 <section class="context-section">
-                    <h3>长期偏好画像</h3>
+                    <h3>多维心智状态库</h3>
+                    <div id="context-mind-states" class="mind-states-container"></div>
                     <ul id="context-preferences" class="context-list"></ul>
-                    <p class="context-empty">暂未保存偏好。告诉我需要长期记住的饮食或购物偏好吧。</p>
+                    <p class="context-empty">暂未沉淀长期心智状态。对话中表达禁忌/习惯，或直接加购商品后将自动沉淀并演进。</p>
                 </section>
                 <section class="context-section">
-                    <h3>情景与变更记录</h3>
+                    <h3>状态演化日志</h3>
+                    <ul id="context-evolution" class="mind-evo-list"></ul>
                     <p id="context-summary" class="context-summary"></p>
-                    <p class="context-empty">记录偏好更新与近期购物上下文。</p>
+                    <p class="context-empty">记录新增、强化、新旧冲突覆盖（SUPERSEDE）与撤回轨迹。</p>
                 </section>
             </section>
 
             <section class="context-panel" id="history-panel" aria-label="历史记录" hidden>
                 <section class="context-section">
+                    <header class="history-toolbar">
+                        <h3>历史对话</h3>
+                        <button type="button" id="clear-all-history" class="history-clear-btn" hidden>清空全部</button>
+                    </header>
                     <ol id="context-sessions" class="context-list"></ol>
                     <p class="context-empty" role="status"></p>
                     <button type="button" class="history-more" hidden>加载更多</button>
                 </section>
 
                 <template id="context-session-template">
-                    <li>
+                    <li class="context-session-row">
                         <button type="button" class="context-session">
                             <span class="context-session-title"></span>
                             <time class="context-session-time"></time>
                         </button>
+                        <button type="button" class="context-session-delete" aria-label="删除此条历史记录" title="删除此条记录">×</button>
                     </li>
                 </template>
             </section>

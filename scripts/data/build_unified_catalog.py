@@ -261,16 +261,22 @@ def build() -> dict:
     # Build category unit-price medians from real offers (ShopSimulator + Gov)
     unit_prices_by_cat: dict[str, list[float]] = defaultdict(list)
 
-    # 2. Load Gov Price items ONLY when they have verified local fresh-produce photos
+    # 2. Load Gov Price items when they have verified local fresh-produce photos
     # (All 2,009 multi-store gov observations were already used above for real cross-store spread calibration.)
+    extra_produce_path = ROOT / "data/reports/catalog/produce_extra_photos.json"
+    extra_produce_photos = (
+        json.loads(extra_produce_path.read_text(encoding="utf-8"))
+        if extra_produce_path.exists()
+        else {}
+    )
     gov_skus: list[SkuRecord] = []
     gov_offers: list[OfferRecord] = []
     for row in gov_rows:
-        image_path = row.get("image")
+        name = str(row["name"]).strip()
+        image_path = row.get("image") or (extra_produce_photos.get(name) or {}).get("image")
         if not image_path or not str(image_path).startswith("/images/produce/"):
             continue
         gid = str(row["id"]).strip()
-        name = str(row["name"]).strip()
         spec = str(row.get("spec") or "").strip()
         unit = str(row.get("unit") or "").strip()
         city = str(row.get("city") or "").strip()
@@ -360,6 +366,21 @@ def build() -> dict:
 
     skus.extend(gov_skus)
     offers.extend(gov_offers)
+
+    # 3. Load curated high-frequency Mainland China grocery essentials (milk, fruit, breakfast, meat, snacks, tea, tissue)
+    ess_dir = ROOT / ".artifacts/grocery_essentials"
+    if (ess_dir / "skus.jsonl").exists():
+        ess_prices = json.loads((ess_dir / "base_prices.json").read_text(encoding="utf-8"))
+        for raw in read_jsonl(ess_dir / "spus.jsonl"):
+            spu = SpuRecord.model_validate(raw)
+            spus[spu.spu_id] = spu
+        for raw in read_jsonl(ess_dir / "skus.jsonl"):
+            sku = SkuRecord.model_validate(raw)
+            if not sku.image_path:
+                continue
+            base_price = float(ess_prices.get(sku.sku_id, 29.9))
+            skus.append(sku)
+            offers.extend(generate_calibrated_offers(sku, base_price, 0, spread_stats))
 
     # Write unified artifacts
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)

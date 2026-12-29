@@ -1,7 +1,7 @@
 /**
  * Gets the details of one product.
  * @param {string} productId
- * @returns {Promise<{id: string, name: string, category: string, brand?: string, salePrice: number, rating: number, description?: string}>}
+ * @returns {Promise<{id: string, name: string, category: string, brand?: string, salePrice: number, description?: string}>}
  */
 export async function fetchProduct(productId) {
     const res = await fetch(`/api/products/${encodeURIComponent(productId)}`);

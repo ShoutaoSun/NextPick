@@ -1,8 +1,17 @@
 """Shopping rules reused by HTTP routes and agent tools."""
 
 import re
+from uuid import uuid4
 
 from .data import RedisRepository, utc_now
+from .memory import (
+    EpisodicRecord,
+    EvolutionEvent,
+    MentalStateNode,
+    StateConsolidator,
+    extract_behavior_candidates,
+)
+from .retrieval import DenseVectorIndex, HybridRetriever
 
 
 CATEGORY_IMAGES = {
@@ -28,7 +37,7 @@ def with_image(product):
 def product_attachment(product):
     return {"type": "productSummary", "data": {
         "id": product["id"], "name": product["name"], "price": product["salePrice"],
-        "image": with_image(product)["image"], "rating": product.get("rating", 0),
+        "image": with_image(product)["image"],
         "currency": product.get("currency", "INR"),
     }}
 
@@ -41,15 +50,31 @@ def matches(term, text):
 
 
 class ShoppingService:
-    def __init__(self, repository: RedisRepository, catalog):
+    def __init__(self, repository: RedisRepository, catalog, dense_index: DenseVectorIndex | None = None):
         self.repository = repository
-        # The first migration keeps a small immutable catalog snapshot for lexical search.
-        # This is a keyword baseline, not BM25/vector fusion or a trained recommender.
         self.catalog = catalog
+        self.retriever = HybridRetriever(catalog, dense_index=dense_index)
 
     async def product(self, product_id):
         product = await self.repository.get_product(product_id)
-        return with_image(product) if product else None
+        if not product:
+            return None
+        enriched = with_image(product)
+        spu_id = enriched.get("spuId")
+        if spu_id:
+            variants = [
+                {
+                    "id": item["id"],
+                    "optionLabel": item.get("optionLabel") or item["name"],
+                    "salePrice": item["salePrice"],
+                    "image": with_image(item)["image"],
+                }
+                for item in self.catalog
+                if item.get("spuId") == spu_id
+            ]
+            variants.sort(key=lambda item: (item["salePrice"], item["id"]))
+            enriched["variants"] = variants[:12]
+        return enriched
 
     def featured(self, category=None, limit=16):
         """Return diverse, photo-first shelf products deduplicated by SPU."""
@@ -91,54 +116,70 @@ class ShoppingService:
             cursor += 1
         return {"success": True, "products": selected, "total": len(selected)}
 
-    def search(self, query="", category=None, max_price=None, min_rating=None, limit=8, exclude_terms=None, exclude_ids=None):
-        query = query.strip().lower()
-        terms = re.findall(r"[a-z0-9]+|[\u4e00-\u9fff]+", query)
+    def search(self, query="", category=None, max_price=None, limit=8, exclude_terms=None, exclude_ids=None, personalization=None):
+        query = query.strip()
         category = CATEGORY_NAMES.get(category, category)
         categories = category if isinstance(category, tuple) else (category,) if category else ()
-        scored = []
-        for product in self.catalog:
+        excluded_id_set = set(exclude_ids or [])
+        pers_excludes = list((personalization or {}).get("hardExcludeTerms") or [])
+        excluded_term_list = list(dict.fromkeys(
+            term.lower() for term in [*(exclude_terms or []), *pers_excludes] if term
+        ))
+
+        allowed_indices: set[int] = set()
+        for idx, product in enumerate(self.catalog):
             if categories and not any(value.lower() in product["category"].lower() for value in categories):
                 continue
             if max_price is not None and product["salePrice"] > max_price:
                 continue
-            if min_rating is not None and product.get("rating", 0) < min_rating:
+            if product["id"] in excluded_id_set:
                 continue
-            if product["id"] in (exclude_ids or []):
-                continue
-            name = product["name"].lower()
-            extra_lists = " ".join(
-                " ".join(product.get(field) or [])
-                for field in ("allergens", "dietaryTags")
-            )
-            text = (
-                " ".join(
-                    str(product.get(field, ""))
-                    for field in ("name", "brand", "type", "taxonomyPath", "optionLabel", "description", "ingredientsText")
+            if excluded_term_list:
+                extra_lists = " ".join(
+                    " ".join(product.get(field) or [])
+                    for field in ("allergens", "dietaryTags")
                 )
-                + " "
-                + extra_lists
-            ).lower()
-            if any(matches(term.lower(), text) for term in (exclude_terms or [])):
-                continue
-            score = sum(3 if matches(term, name) else 1 if matches(term, text) else 0 for term in terms)
-            if terms and not score:
-                continue
-            scored.append((score, product))
-        scored.sort(key=lambda item: (-item[0], -item[1].get("rating", 0), item[1]["id"]))
-        products = [with_image(product) for _, product in scored[:max(1, min(limit, 20))]]
+                text = (
+                    " ".join(
+                        str(product.get(field, ""))
+                        for field in ("name", "brand", "type", "taxonomyPath", "optionLabel", "description", "ingredientsText")
+                    )
+                    + " "
+                    + extra_lists
+                ).lower()
+                if any(matches(term, text) for term in excluded_term_list):
+                    continue
+            allowed_indices.add(idx)
+
+        capped_limit = max(1, min(limit, 20))
+        chosen_indices, meta = self.retriever.retrieve(
+            query,
+            allowed_indices,
+            limit=capped_limit,
+            personalization=personalization,
+        )
+        products = [with_image(self.catalog[idx]) for idx in chosen_indices]
         return {"success": bool(products), "products": products, "totalFound": len(products),
                 "totalCost": round(sum(item["salePrice"] for item in products), 2),
-                "query": query, "searchType": "keyword_baseline",
+                "query": query.lower(), "searchType": meta["searchType"],
+                "retrievalMeta": meta,
                 "message": "已按当前条件查询。" if products else "没有符合全部条件的商品；未自动放宽预算或排除条件。"}
 
     async def cart(self, user_id):
         items = await self.repository.cart_items(user_id)
-        price = sum(item["salePrice"] * item["quantity"] for item in items)
-        market = sum(item["marketPrice"] * item["quantity"] for item in items)
-        return {"success": True, "userId": user_id, "items": items, "summary": {
-            "totalItems": sum(item["quantity"] for item in items), "totalPrice": round(price, 2),
-            "totalMarketPrice": round(market, 2), "totalDiscount": round(market - price, 2)}, "updatedAt": utc_now()}
+        catalog_by_id = {item["id"]: item for item in self.catalog}
+        enriched = []
+        for item in items:
+            product = catalog_by_id.get(item["productId"])
+            image = item.get("image") or (with_image(product)["image"] if product else "🛒")
+            currency = item.get("currency") or (product.get("currency", "CNY") if product else "CNY")
+            enriched.append({**item, "image": image, "currency": currency})
+        price = sum(item["salePrice"] * item["quantity"] for item in enriched)
+        market = sum(item["marketPrice"] * item["quantity"] for item in enriched)
+        currency = enriched[0]["currency"] if enriched else (self.catalog[0].get("currency", "CNY") if self.catalog else "CNY")
+        return {"success": True, "userId": user_id, "currency": currency, "items": enriched, "summary": {
+            "totalItems": sum(item["quantity"] for item in enriched), "totalPrice": round(price, 2),
+            "totalMarketPrice": round(market, 2), "totalDiscount": round(max(0.0, market - price), 2)}, "updatedAt": utc_now()}
 
     async def add_to_cart(self, user_id, product_id, quantity=1):
         if quantity < 1 or quantity > 99:
@@ -150,11 +191,27 @@ class ShoppingService:
         previous = next((item for item in items if item["productId"] == product_id), None)
         item = {"productId": product_id, "name": product["name"], "brand": product.get("brand", ""),
                 "salePrice": product["salePrice"], "marketPrice": product["marketPrice"],
+                "image": product.get("image", ""), "currency": product.get("currency", "CNY"),
                 "quantity": quantity + (previous["quantity"] if previous else 0),
                 "addedAt": previous["addedAt"] if previous else utc_now()}
         await self.repository.save_cart_item(user_id, item)
+        await self.record_cart_behavior(user_id, "cart_add", product)
         return {"success": True, "message": f"已将 {quantity} 件 {product['name']} 加入购物车。",
                 "addedItem": {"productId": product_id, "name": product["name"], "quantity": quantity, "price": product["salePrice"]},
+                "cartSummary": await self.cart(user_id)}
+
+    async def update_cart_quantity(self, user_id, product_id, quantity):
+        if quantity <= 0:
+            return await self.remove_from_cart(user_id, product_id)
+        if quantity > 99:
+            return {"success": False, "error": "单件商品数量不能超过 99。"}
+        items = await self.repository.cart_items(user_id)
+        item = next((entry for entry in items if entry["productId"] == product_id), None)
+        if not item:
+            return {"success": False, "error": "购物车中没有该商品。"}
+        updated = {**item, "quantity": quantity}
+        await self.repository.save_cart_item(user_id, updated)
+        return {"success": True, "message": f"已将 {item['name']} 数量更新为 {quantity}。",
                 "cartSummary": await self.cart(user_id)}
 
     async def remove_from_cart(self, user_id, product_id):
@@ -163,9 +220,75 @@ class ShoppingService:
         if not item:
             return {"success": False, "error": "购物车中没有该商品。"}
         await self.repository.remove_cart_item(user_id, product_id)
+        await self.record_cart_behavior(user_id, "cart_remove", item)
         return {"success": True, "message": f"已移除 {item['name']}。", "removedItem": item, "cartSummary": await self.cart(user_id)}
 
     async def clear_cart(self, user_id):
         count = len(await self.repository.cart_items(user_id))
         await self.repository.clear_cart(user_id)
         return {"success": True, "message": "购物车已清空。", "itemsCleared": count}
+
+    async def record_cart_behavior(self, user_id: str, event_kind: str, product: dict, session_id: str = "storefront"):
+        """Feed implicit cart add/remove actions into ShopMindMem (REINFORCE / decay)."""
+        if not self.repository or not hasattr(self.repository, "mental_states"):
+            return []
+        try:
+            name = product.get("name") or ""
+            brand = product.get("brand") or ""
+            action_zh = "加购了" if event_kind == "cart_add" else "移除了"
+            ep = EpisodicRecord(
+                episode_id=f"ep_{uuid4().hex[:10]}",
+                user_id=user_id,
+                session_id=session_id,
+                source_type="implicit_behavior",
+                event_kind=event_kind,
+                text=f"用户{action_zh}「{name[:40]}」",
+                metadata={"productId": product.get("id") or product.get("productId"), "brand": brand, "salePrice": product.get("salePrice")},
+            )
+            await self.repository.append_episode(user_id, ep.to_dict())
+            raw_states = await self.repository.mental_states(user_id)
+            existing = [MentalStateNode.from_dict(s) for s in raw_states]
+            if event_kind == "cart_add":
+                candidates = extract_behavior_candidates(event_kind, product)
+                if not candidates:
+                    return []
+                updated, events = StateConsolidator().apply_candidates(existing, candidates, ep)
+                if events:
+                    await self.repository.save_mental_states(user_id, [s.to_dict() for s in updated])
+                    await self.repository.append_evolution_events(user_id, [e.to_dict() for e in events])
+                return events
+            if event_kind == "cart_remove" and brand:
+                changed = False
+                for node in existing:
+                    if (
+                        node.status == "active"
+                        and node.source_type == "implicit_behavior"
+                        and node.family == "taste_brand"
+                        and brand in (node.canonical_tags or [])
+                    ):
+                        node.confidence = round(max(0.15, node.confidence - 0.08), 3)
+                        node.updated_at = utc_now()
+                        changed = True
+                if changed:
+                    await self.repository.save_mental_states(user_id, [s.to_dict() for s in existing])
+        except Exception:
+            return []
+        return []
+
+    async def delete_mental_state(self, user_id: str, state_id: str) -> dict:
+        removed = await self.repository.delete_mental_state(user_id, state_id)
+        if not removed:
+            return {"success": False, "error": "未找到该条心智状态。"}
+        ev = EvolutionEvent(
+            event_id=f"ev_{uuid4().hex[:10]}",
+            action="DELETE",
+            state_id=state_id,
+            family=removed.get("family", ""),
+            dimension=removed.get("dimension", ""),
+            old_value=removed.get("value"),
+            new_value=None,
+            reason="用户手动删除该条记忆状态",
+            source_type="explicit_dialogue",
+        )
+        await self.repository.append_evolution_events(user_id, [ev.to_dict()])
+        return {"success": True, "deletedStateId": state_id}

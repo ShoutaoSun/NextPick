@@ -78,6 +78,23 @@ class RedisRepository:
     async def save_task(self, session_id, task):
         await self.redis.set(self.key(f"session:{session_id}:task"), encode(task))
 
+    async def delete_session(self, user_id, session_id):
+        pipeline = self.redis.pipeline(transaction=False)
+        pipeline.delete(self.key(f"session:{session_id}:messages"))
+        pipeline.delete(self.key(f"session:{session_id}:task"))
+        pipeline.zrem(self.key(f"user:{user_id}:sessions"), session_id)
+        await pipeline.execute()
+
+    async def clear_sessions(self, user_id):
+        session_ids = await self.redis.zrange(self.key(f"user:{user_id}:sessions"), 0, -1)
+        pipeline = self.redis.pipeline(transaction=False)
+        for identifier in session_ids:
+            pipeline.delete(self.key(f"session:{identifier}:messages"))
+            pipeline.delete(self.key(f"session:{identifier}:task"))
+        pipeline.delete(self.key(f"user:{user_id}:sessions"))
+        await pipeline.execute()
+        return len(session_ids)
+
     async def save_turn(self, user_id, session_id, message, reply, attachments, task):
         now = utc_now()
         messages = [
@@ -103,6 +120,62 @@ class RedisRepository:
     async def save_preference(self, user_id, fact):
         await self.redis.sadd(self.key(f"user:{user_id}:preferences"), fact)
 
+    # --- ShopMindMem four-layer cognitive memory persistence ---
+
+    async def mental_states(self, user_id) -> list[dict]:
+        items = []
+        async for _, value in self.redis.hscan_iter(self.key(f"user:{user_id}:mind_states"), count=100):
+            items.append(json.loads(value))
+        items.sort(key=lambda item: item.get("updated_at", ""), reverse=True)
+        return items
+
+    async def save_mental_states(self, user_id, states: list[dict]):
+        key = self.key(f"user:{user_id}:mind_states")
+        pipeline = self.redis.pipeline(transaction=False)
+        pipeline.delete(key)
+        if states:
+            pipeline.hset(key, mapping={item["state_id"]: encode(item) for item in states})
+        await pipeline.execute()
+
+    async def delete_mental_state(self, user_id, state_id: str) -> dict | None:
+        key = self.key(f"user:{user_id}:mind_states")
+        raw = await self.redis.hget(key, state_id)
+        if not raw:
+            return None
+        await self.redis.hdel(key, state_id)
+        return json.loads(raw)
+
+    async def episodes(self, user_id, limit: int = 50) -> list[dict]:
+        values = await self.redis.lrange(self.key(f"user:{user_id}:episodes"), -limit, -1)
+        return [json.loads(v) for v in values]
+
+    async def append_episode(self, user_id, episode: dict, max_items: int = 120):
+        key = self.key(f"user:{user_id}:episodes")
+        pipeline = self.redis.pipeline(transaction=False)
+        pipeline.rpush(key, encode(episode))
+        pipeline.ltrim(key, -max_items, -1)
+        await pipeline.execute()
+
+    async def evolution_log(self, user_id, limit: int = 30) -> list[dict]:
+        values = await self.redis.lrange(self.key(f"user:{user_id}:mind_evolution"), -limit, -1)
+        return [json.loads(v) for v in values]
+
+    async def append_evolution_events(self, user_id, events: list[dict], max_items: int = 80):
+        if not events:
+            return
+        key = self.key(f"user:{user_id}:mind_evolution")
+        pipeline = self.redis.pipeline(transaction=False)
+        pipeline.rpush(key, *(encode(ev) for ev in events))
+        pipeline.ltrim(key, -max_items, -1)
+        await pipeline.execute()
+
+    async def working_mind(self, session_id) -> dict | None:
+        raw = await self.redis.get(self.key(f"session:{session_id}:working_mind"))
+        return json.loads(raw) if raw else None
+
+    async def save_working_mind(self, session_id, brief: dict):
+        await self.redis.set(self.key(f"session:{session_id}:working_mind"), encode(brief))
+
     async def context(self, user_id, session_id, offset=0):
         page_size = 10
         # Redis ranges include the end index. One extra ID tells the UI whether to offer another page.
@@ -117,27 +190,35 @@ class RedisRepository:
             messages = [json.loads(value) for value in values]
             first = next((item for item in messages if item["role"] == "user"), {})
             sessions.append({"sessionId": identifier, "title": first.get("content", ""), "startedAt": first.get("createdAt")})
+        from .memory import MentalStateNode, serialize_mind_memory_payload
+
+        raw_states = await self.mental_states(user_id)
+        nodes = [MentalStateNode.from_dict(item) for item in raw_states]
+        evo_log = await self.evolution_log(user_id, limit=20)
+        work_mind = await self.working_mind(session_id)
+        mind_payload = serialize_mind_memory_payload(nodes, evo_log, work_mind)
         return {"preferences": await self.preferences(user_id), "conversationSummary": None,
                 "task": await self.task(session_id),
+                "mindMemory": mind_payload,
                 "sessions": sessions, "hasMore": len(ids) > page_size}
 
 
 def map_unified_bucket(domain_zh: str, taxonomy_path: str) -> str:
     """Map ShopSimulator / extended Chinese taxonomy_path (never broad domain_zh) to UI buckets."""
     path = taxonomy_path or ""
-    if any(word in path for word in ("洗护", "清洁", "洗衣", "身体乳", "口腔", "牙刷", "热水瓶", "煎锅", "平底锅", "烘焙模具", "咖啡器具", "厨房", "餐饮具", "日用", "家居")):
+    if any(word in path for word in ("洗护", "清洁", "洗衣", "身体乳", "口腔", "牙刷", "热水瓶", "煎锅", "平底锅", "烘焙模具", "咖啡器具", "厨房", "餐饮具", "日用", "家居", "生活用纸", "抽纸", "卷纸", "湿厕纸", "洗洁精")):
         return "Kitchen, Garden & Pets"
-    if any(word in path for word in ("鲜肉", "肉禽", "鲜蛋", "蛋类", "水产", "海鲜")):
+    if any(word in path for word in ("鲜肉", "鲜猪肉", "新鲜牛肉", "肉禽", "鲜蛋", "蛋类", "水产", "海鲜", "鸡胸肉", "鲜虾", "深海鱼")):
         return "Eggs, Meat & Fish"
-    if any(word in path for word in ("新鲜蔬菜", "叶菜", "蔬菜")):
+    if any(word in path for word in ("新鲜蔬菜", "新鲜水果", "叶菜", "蔬菜", "水果")):
         return "Fruits & Vegetables"
-    if any(word in path for word in ("奶粉", "奶精", "炼乳", "烘焙馅料", "乳制品", "液态奶", "酸奶", "面包")):
+    if any(word in path for word in ("纯牛奶", "鲜牛奶", "脱脂纯牛奶", "低脂纯牛奶", "无乳糖牛奶", "无糖酸奶", "酸奶", "奶粉", "奶精", "炼乳", "烘焙馅料", "乳制品", "液态奶", "面包", "吐司", "即食燕麦")):
         return "Bakery, Cakes & Dairy"
-    if any(word in path for word in ("调味品", "复合调味汁", "大米", "米面", "食用油")):
+    if any(word in path for word in ("调味品", "复合调味汁", "零添加酱油", "大米", "米面", "食用油", "荞麦面", "花生油", "橄榄油")):
         return "Foodgrains, Oil & Masala"
-    if any(word in path for word in ("胶囊咖啡", "咖啡液", "茶粉", "再加工茶", "酒类", "伏特加", "包装饮品", "植物蛋白饮料", "茶饮与咖啡")):
+    if any(word in path for word in ("胶囊咖啡", "咖啡液", "茶粉", "再加工茶", "即饮茶饮", "无糖茶", "酒类", "伏特加", "包装饮品", "植物蛋白饮料", "豆奶", "燕麦奶", "茶饮与咖啡", "气泡水", "饮用天然水", "椰子水")):
         return "Beverages"
-    if any(word in path for word in ("速食", "植物肉", "人造肉", "零食", "饼干", "坚果", "巧克力", "糖果")):
+    if any(word in path for word in ("速食", "植物肉", "人造肉", "休闲零食", "零食", "坚果", "饼干", "巧克力", "糖果", "海苔", "牛肉干", "巴旦木", "花生")):
         return "Snacks & Branded Foods"
     return "Foodgrains, Oil & Masala"
 
@@ -181,7 +262,11 @@ def import_unified_catalog(settings: Settings):
             taxonomy_path = taxonomy.get("full_path") or ""
             levels = taxonomy.get("levels") or []
             option_label = (sku.get("option_label") or "").strip()
-            display_name = f"{sku['title']}（{option_label}）" if option_label and option_label not in sku["title"] else sku["title"]
+            generic_labels = {"新鲜", "一级", "二级", "散装", "普通", "常规", "默认"}
+            if option_label and option_label not in generic_labels and not option_label.startswith("元/") and option_label not in sku["title"]:
+                display_name = f"{sku['title']}（{option_label}）"
+            else:
+                display_name = sku["title"]
 
             tags_cn = [dietary_zh.get(tag, tag) for tag in sku.get("dietary_tags") or []]
             allergens_cn = [allergen_zh.get(item, item) for item in sku.get("allergens") or []]
@@ -220,7 +305,6 @@ def import_unified_catalog(settings: Settings):
                 "salePrice": round(float(lowest), 2),
                 "marketPrice": round(float(highest), 2),
                 "type": levels[-1] if levels else sku.get("source", ""),
-                "rating": 4.8 if sku.get("verified_status") == "verified" else 4.6,
                 "description": "；".join(desc_parts),
                 "ingredientsText": sku.get("ingredients_text") or "",
                 "allergens": allergens_cn,
@@ -266,7 +350,7 @@ def import_catalog(settings: Settings):
                 "id": identifier, "name": name,
                 "category": category or "Uncategorized", "subCategory": row.get("sub_category") or "",
                 "brand": row.get("brand") or "", "salePrice": price, "marketPrice": market_price,
-                "type": row.get("type") or "", "rating": number(row.get("rating"), 0),
+                "type": row.get("type") or "",
                 "description": row.get("description") or "", "isOnSale": price < market_price,
                 "discount": round((1 - price / market_price) * 100) if market_price else 0,
                 "currency": "INR", "dataSource": "BigBasket",

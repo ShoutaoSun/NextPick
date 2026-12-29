@@ -48,6 +48,12 @@ ALLOWED_CATEGORIES = {
 }
 
 MAX_SKUS_PER_SPU = 6
+NON_MAINLAND_TITLE_HINTS = ("香港版", "港版", "台湾版", "台版", "澳门版", "香港直邮", "台湾直邮", "港货", "香港代购")
+
+
+def is_non_mainland_listing(title: str, shop_name: str) -> bool:
+    text = f"{title} {shop_name}"
+    return any(hint in text for hint in NON_MAINLAND_TITLE_HINTS)
 
 
 def compute_unit_price(price_cny: float, size: PackSize | None) -> float | None:
@@ -82,7 +88,7 @@ def expand_items(items: list[dict], split_name: str) -> tuple[list[SpuRecord], l
     seen_skus: set[str] = set()
 
     for item in items:
-        item_split = item.get("split", "train")
+        item_split = item.get("tag") or item.get("split") or "train"
         if item_split != split_name:
             continue
         category = str(item.get("category") or "").strip()
@@ -91,14 +97,13 @@ def expand_items(items: list[dict], split_name: str) -> tuple[list[SpuRecord], l
 
         asin = str(item.get("asin") or "").strip()
         title = str(item.get("title") or "").strip()
-        if not asin or not title:
+        shop_name = str(item.get("shop_name") or "品牌精选店").strip()
+        if not asin or not title or is_non_mainland_listing(title, shop_name):
             continue
         images = [img for img in (item.get("images") or []) if isinstance(img, str) and img.startswith("http")]
         main_image = images[0] if images else None
         if not main_image:
             continue
-
-        shop_name = str(item.get("shop_name") or "品牌精选店").strip()
         domain_zh = str(item.get("domain_zh") or "食品饮品").strip()
         levels = [part.strip() for part in category.split("›") if part.strip()]
         taxonomy = TaxonomyPath.from_levels(domain_zh, levels, taxonomy_source="shopsimulator")

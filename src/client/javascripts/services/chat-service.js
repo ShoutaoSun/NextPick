@@ -8,7 +8,7 @@ export let CHATS = {}; // In-memory store of sessionId → messages
  * @property {number|string} [responseTime] - Response time (optional).
  * @property {Object} [usage] - Token usage for this response (input, output, total and detail counts).
  * @property {string[]} [suggestedFollowUps] - Short messages the shopper could send next, shown as buttons under the response.
- * @property {Array<{type: 'productSummary', data: {id: string, name: string, price: number, image: string, rating: number}}>} [attachments] - Content that comes with this response for the UI to render, mostly structured data.
+ * @property {Array<{type: 'productSummary', data: {id: string, name: string, price: number, image: string}}>} [attachments] - Content that comes with this response for the UI to render, mostly structured data.
  */
 
 export const chatData = {
@@ -87,9 +87,38 @@ export function fetchSessionMessages(sessionId) {
 }
 
 /**
+ * Deletes a single saved session from history.
+ * @param {string} userId
+ * @param {string} sessionId
+ */
+export async function deleteSession(userId, sessionId) {
+    const res = await fetch(`/api/ai/chat/sessions/${encodeURIComponent(sessionId)}?${new URLSearchParams({ userId })}`, {
+        method: 'DELETE'
+    });
+    if (!res.ok) {
+        throw new Error('删除历史记录失败');
+    }
+    return res.json();
+}
+
+/**
+ * Clears all saved history sessions for the current user.
+ * @param {string} userId
+ */
+export async function clearAllSessions(userId) {
+    const res = await fetch(`/api/ai/chat/sessions?${new URLSearchParams({ userId })}`, {
+        method: 'DELETE'
+    });
+    if (!res.ok) {
+        throw new Error('清空历史记录失败');
+    }
+    return res.json();
+}
+
+/**
  * Removes one active working-memory constraint from the current session task.
  * @param {string} sessionId
- * @param {string} field - 'maxPrice' | 'minRating' | 'category' | 'excludeTerm'
+ * @param {string} field - 'maxPrice' | 'category' | 'excludeTerm'
  * @param {string} [value]
  */
 export async function removeTaskConstraint(sessionId, field, value = '') {
@@ -100,6 +129,21 @@ export async function removeTaskConstraint(sessionId, field, value = '') {
     });
     if (!res.ok) {
         throw new Error('移除条件失败');
+    }
+    return res.json();
+}
+
+/**
+ * Deletes a single persisted ShopMindMem mental state node for the current user.
+ * @param {string} userId
+ * @param {string} stateId
+ */
+export async function deleteMentalState(userId, stateId) {
+    const res = await fetch(`/api/ai/chat/memory/${encodeURIComponent(stateId)}?${new URLSearchParams({ userId })}`, {
+        method: 'DELETE'
+    });
+    if (!res.ok) {
+        throw new Error('删除心智状态失败');
     }
     return res.json();
 }

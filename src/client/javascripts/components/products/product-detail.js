@@ -1,23 +1,20 @@
 import { addToCart } from '@services/cart-service.js';
+import { fetchProduct } from '@services/product-service.js';
 import { ProductQuantity } from '@components/products/product-quantity.js';
 
 /**
- * The details of a product, in the markup of the product_detail partial: the quantity stepper and the Add to cart button.
- * The product page gets its content from the server. The canvas shows one product after another in the same
- * markup, so it fills it in with fill().
+ * The details of a product, in the markup of the product_detail partial:
+ * photo, Chinese taxonomy breadcrumb, dietary/allergen tags, SPU variant selector,
+ * multi-merchant offer comparison list, quantity stepper, and Add to cart button.
  */
 export class ProductDetail {
-    /**
-     * @param {string} userId - Owns the cart.
-     * @param {(result: Object) => void} onAdded - Called with the result when the product was added to the cart.
-     * @param {(error: Error) => void} onAddFailed - Called when it could not be added.
-     */
     constructor(userId, onAdded, onAddFailed) {
         this.root = document.querySelector('.product-detail');
         this.userId = userId;
         this.onAdded = onAdded;
         this.onAddFailed = onAddFailed;
         this.quantity = new ProductQuantity('quantity', 1, 10);
+        this.selectedOffer = null;
         this.init();
     }
 
@@ -28,14 +25,10 @@ export class ProductDetail {
         this.root.querySelector('.product-actions').addEventListener('submit', (event) => this.add(event));
     }
 
-    /**
-     * Shows a product in the markup.
-     * @param {Object} product - As the server's product route returns it.
-     * @param {string} image - The emoji standing in for a product image, which the product itself does not have.
-     */
     fill(product, image) {
         this.root.querySelector('.product-info-section').dataset.productId = product.id;
         this.quantity.setQuantity(1);
+        this.selectedOffer = null;
 
         const imageContainer = this.root.querySelector('.product-emoji');
         const imageValue = image || product.image || '🛒';
@@ -49,35 +42,202 @@ export class ProductDetail {
         } else {
             imageContainer.textContent = imageValue;
         }
+
+        const breadcrumb = this.root.querySelector('.product-breadcrumb');
+        if (breadcrumb) {
+            breadcrumb.textContent = product.taxonomyPath || '';
+            breadcrumb.hidden = !product.taxonomyPath;
+        }
+
         this.setText('.product-title', product.name);
         this.setText('.product-brand', product.brand ? `品牌：${product.brand}` : '');
+
+        const hasChineseTaxonomy = Boolean(product.taxonomyPath);
         this.setText('.category-badge', product.category);
         this.setText('.subcategory-badge', product.subCategory);
         this.setText('.type-badge', product.type);
-        // The stars are as many as the rating rounded up, as the server's template writes them
-        this.setText('.rating-stars-icons', '⭐'.repeat(Math.ceil(product.rating)));
-        this.setText('.rating-text', `${product.rating}/5`);
-        this.setText('.product-description p', product.description);
-
-        const price = this.root.querySelector('.current-price');
-        const usesYuan = product.currency === 'CNY';
-        const currencyName = usesYuan ? '人民币' : '印度卢比';
-        price.value = product.salePrice;
-        price.textContent = `${usesYuan ? '¥' : '₹'}${product.salePrice}`;
-        price.title = `价格单位：${currencyName}（${usesYuan ? 'CNY' : 'INR'}）`;
-        this.root.querySelector('.product-pricing').setAttribute('aria-label', `价格信息，单位为${currencyName}`);
-
-        // What a product may not have is hidden when it is missing
+        this.root.querySelector('.product-badges').hidden = hasChineseTaxonomy;
         this.root.querySelector('.product-brand').hidden = !product.brand;
         this.root.querySelector('.subcategory-badge').hidden = !product.subCategory;
         this.root.querySelector('.type-badge').hidden = !product.type;
-        this.root.querySelector('.product-rating').hidden = !product.rating;
-        this.root.querySelector('.sale-banner').hidden = !product.isOnSale;
+
+        this.renderTags(product);
+        this.renderPricing(product);
+        this.renderVariants(product);
+        this.renderOffers(product);
+
+        this.setText('.product-description p', product.description);
         this.root.querySelector('.product-description').hidden = !product.description;
     }
 
+    renderTags(product) {
+        const container = this.root.querySelector('.product-tags');
+        if (!container) return;
+        const dietary = product.dietaryTags || [];
+        const allergens = product.allergens || [];
+        container.textContent = '';
+        container.hidden = dietary.length === 0 && allergens.length === 0;
+
+        for (const tag of dietary) {
+            const el = document.createElement('span');
+            el.className = 'detail-tag detail-tag-dietary';
+            el.textContent = tag;
+            container.appendChild(el);
+        }
+        for (const item of allergens) {
+            const el = document.createElement('span');
+            el.className = 'detail-tag detail-tag-allergen';
+            el.textContent = `含${item}`;
+            container.appendChild(el);
+        }
+    }
+
+    renderPricing(product, overridePrice = null) {
+        const price = this.root.querySelector('.current-price');
+        const oldPrice = this.root.querySelector('.detail-old-price');
+        const range = this.root.querySelector('.detail-price-range');
+        const usesYuan = product.currency === 'CNY';
+        const symbol = usesYuan ? '¥' : '₹';
+        const currencyName = usesYuan ? '人民币' : '印度卢比';
+        const activePrice = overridePrice ?? product.salePrice;
+
+        price.value = activePrice;
+        price.textContent = `${symbol}${Number(activePrice).toFixed(2)}`;
+        price.title = `价格单位：${currencyName}（${usesYuan ? 'CNY' : 'INR'}）`;
+        this.root.querySelector('.product-pricing').setAttribute('aria-label', `价格信息，单位为${currencyName}`);
+
+        if (oldPrice) {
+            const showOld = product.marketPrice && product.marketPrice > activePrice;
+            oldPrice.textContent = showOld ? `${symbol}${Number(product.marketPrice).toFixed(2)}` : '';
+            oldPrice.hidden = !showOld;
+        }
+        const offers = product.offers || [];
+        if (range) {
+            if (offers.length > 1) {
+                const minP = offers[0].priceCny;
+                const maxP = offers[offers.length - 1].priceCny;
+                range.textContent = `${offers.length} 家店铺在售 · ¥${Number(minP).toFixed(2)}～¥${Number(maxP).toFixed(2)}`;
+                range.hidden = false;
+            } else {
+                range.hidden = true;
+            }
+        }
+        this.root.querySelector('.sale-banner').hidden = !product.isOnSale;
+    }
+
+    renderVariants(product) {
+        const section = this.root.querySelector('.product-variants');
+        const list = this.root.querySelector('.variant-list');
+        if (!section || !list) return;
+        const variants = product.variants || [];
+        list.textContent = '';
+        if (variants.length <= 1) {
+            section.hidden = true;
+            return;
+        }
+        section.hidden = false;
+        for (const variant of variants) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'variant-chip';
+            if (variant.id === product.id) {
+                btn.classList.add('active');
+                btn.setAttribute('aria-current', 'true');
+            }
+            btn.textContent = `${variant.optionLabel} · ¥${Number(variant.salePrice).toFixed(2)}`;
+            btn.addEventListener('click', async () => {
+                if (variant.id === product.id) return;
+                btn.disabled = true;
+                try {
+                    const nextProduct = await fetchProduct(variant.id);
+                    this.fill(nextProduct, nextProduct.image);
+                } catch (error) {
+                    console.error('Switch variant failed:', error);
+                    btn.disabled = false;
+                }
+            });
+            list.appendChild(btn);
+        }
+    }
+
+    renderOffers(product) {
+        const section = this.root.querySelector('.product-offers');
+        const list = this.root.querySelector('.offers-list');
+        const count = this.root.querySelector('.offers-count');
+        if (!section || !list) return;
+        const offers = product.offers || [];
+        list.textContent = '';
+        if (!offers.length) {
+            section.hidden = true;
+            return;
+        }
+        section.hidden = false;
+        if (count) {
+            count.textContent = `共 ${product.offerCount || offers.length} 家在售（按低价排序）`;
+        }
+        this.selectedOffer = offers[0];
+
+        offers.forEach((offer, idx) => {
+            const li = document.createElement('li');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'offer-row';
+            if (idx === 0) btn.classList.add('selected');
+
+            const left = document.createElement('div');
+            left.className = 'offer-shop';
+            const shopName = document.createElement('span');
+            shopName.className = 'offer-shop-name';
+            shopName.textContent = offer.shopName;
+            left.appendChild(shopName);
+
+            const meta = document.createElement('div');
+            meta.className = 'offer-meta';
+            if (idx === 0) {
+                const low = document.createElement('span');
+                low.className = 'offer-badge offer-badge-best';
+                low.textContent = '最低价';
+                meta.appendChild(low);
+            }
+            if (offer.promoTag) {
+                const promo = document.createElement('span');
+                promo.className = 'offer-badge offer-badge-promo';
+                promo.textContent = offer.promoTag;
+                meta.appendChild(promo);
+            }
+            const ship = document.createElement('span');
+            ship.className = 'offer-shipping';
+            if (offer.shippingFeeCny > 0 && offer.minOrderCny > 0) {
+                ship.textContent = `运费¥${offer.shippingFeeCny}（满¥${offer.minOrderCny}免）`;
+            } else if (offer.shippingFeeCny > 0) {
+                ship.textContent = `运费¥${offer.shippingFeeCny}`;
+            } else {
+                ship.textContent = '免运费 / 门店自提';
+            }
+            meta.appendChild(ship);
+            left.appendChild(meta);
+
+            const priceEl = document.createElement('span');
+            priceEl.className = 'offer-price';
+            priceEl.textContent = `¥${Number(offer.priceCny).toFixed(2)}`;
+
+            btn.appendChild(left);
+            btn.appendChild(priceEl);
+            btn.addEventListener('click', () => {
+                list.querySelectorAll('.offer-row').forEach((row) => row.classList.remove('selected'));
+                btn.classList.add('selected');
+                this.selectedOffer = offer;
+                this.renderPricing(product, offer.priceCny);
+            });
+
+            li.appendChild(btn);
+            list.appendChild(li);
+        });
+    }
+
     setText(selector, text) {
-        this.root.querySelector(selector).textContent = text ?? '';
+        const el = this.root.querySelector(selector);
+        if (el) el.textContent = text ?? '';
     }
 
     async add(event) {
@@ -89,7 +249,6 @@ export class ProductDetail {
         const originalIconClass = icon.className;
         const originalLabel = label.textContent;
 
-        // Show loading state
         button.disabled = true;
         icon.className = 'fas fa-spinner fa-spin';
         label.textContent = '正在添加…';
@@ -107,7 +266,6 @@ export class ProductDetail {
             }
         });
 
-        // Reset button state after delay
         setTimeout(() => {
             button.disabled = false;
             icon.className = originalIconClass;

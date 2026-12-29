@@ -17,8 +17,8 @@ export class NotificationSystem {
                 if (document.body.contains(notification)) {
                     document.body.removeChild(notification);
                 }
-            }, 300);
-        }, 3000);
+            }, 250);
+        }, 1800);
     }
 
     static success(message) {

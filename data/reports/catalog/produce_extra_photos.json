@@ -1,0 +1,116 @@
+{
+  "冬瓜": {
+    "image": "/images/produce/winter-melon.webp",
+    "source_url": "cached",
+    "license": "Wikimedia Commons",
+    "sha256": "2aef4f1f7bc0f0cbc7fca3f6c2e17d8e6a250d4308841380c800288317fde743"
+  },
+  "山药": {
+    "image": "/images/produce/chinese-yam.webp",
+    "source_url": "https://images.unsplash.com/photo-1755636475526-4e5cbf65008e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "b5077f9aba4049d7f4fddb557f2213343364a7e4bffd08765af58d9ef53100a2"
+  },
+  "广东菜芯": {
+    "image": "/images/produce/choy-sum.webp",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Choi_Sum_stalks.JPG/960px-Choi_Sum_stalks.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 3.0",
+    "sha256": "855557f5679a9f8a621e04bb028cd1d89e5bd313ffe8e0b3e7326cec77f56d81"
+  },
+  "扁豆": {
+    "image": "/images/produce/hyacinth-bean.webp",
+    "source_url": "https://images.unsplash.com/photo-1788513035242-c858dcb7c5fd?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "947fa61ca439edf07ddf58271b9dd1afd35754db9bf6aec287346f8de8d50f25"
+  },
+  "有机花菜": {
+    "image": "/images/produce/cauliflower.webp",
+    "source_url": "https://images.unsplash.com/photo-1790575541079-698b2adad9cd?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "42235cb85275aeeae89aaac7d4daeffb2459454feec9f8ccc439b1c539ee0ef6"
+  },
+  "毛白菜": {
+    "image": "/images/produce/bok-choy.webp",
+    "source_url": "https://images.unsplash.com/photo-1648609972500-8e121ceb97de?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "effda19fc186d98737ff0dcc83a77f1c1d7c587835974fc0c65353fe8670ea20"
+  },
+  "毛豆": {
+    "image": "/images/produce/edamame.webp",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/DFC_6117_Bundles_of_fresh_green_soybeans_edamame_sprinkled_with_coarse_salt_ready_for_grilling_or_steaming_at_a_local_market_in_Klet_Kaeo_Sattahip.jpg/960px-DFC_6117_Bundles_of_fresh_green_soybeans_edamame_sprinkled_with_coarse_salt_ready_for_grilling_or_steaming_at_a_local_market_in_Klet_Kaeo_Sattahip.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "sha256": "c6effdc04016978dcc4349bf797a672855d92247c87e186e75caab4228441d50"
+  },
+  "油麦菜": {
+    "image": "/images/produce/romaine-lettuce.webp",
+    "source_url": "https://images.unsplash.com/photo-1556781366-336f8353ba7c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "586340450f0e63fedf6f56b5b9864e35509a0f74f054b4e0b09df197f457fc69"
+  },
+  "洋大蒜": {
+    "image": "/images/produce/garlic.webp",
+    "source_url": "https://images.unsplash.com/photo-1587049332298-1c42e83937a7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "aa080366d99628a2eb3ba73bfc9ac56571f705c4e66c00044fc2e5a85e102ff7"
+  },
+  "白萝卜": {
+    "image": "/images/produce/daikon.webp",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Daikon.jpg/960px-Daikon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "Public domain",
+    "sha256": "3b11aa9cbbf6728705a51c1cd6005e636d5a097d57547856a0091de38de25b18"
+  },
+  "空心菜": {
+    "image": "/images/produce/water-spinach.webp",
+    "source_url": "cached",
+    "license": "Wikimedia Commons",
+    "sha256": "7ee4993d9452d19473a3bc579207b1433931322619a9927fe4ef430c6ea6a234"
+  },
+  "红苋菜": {
+    "image": "/images/produce/red-amaranth.webp",
+    "source_url": "https://images.unsplash.com/photo-1587578855742-e229eb43888b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "8a679adb4018d5afe3cc3fcd69267576a90e34bca2ca65d52c2633e04ad07b04"
+  },
+  "细菜": {
+    "image": "/images/produce/baby-bok-choy.webp",
+    "source_url": "https://images.unsplash.com/photo-1648609972500-8e121ceb97de?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "effda19fc186d98737ff0dcc83a77f1c1d7c587835974fc0c65353fe8670ea20"
+  },
+  "茭白": {
+    "image": "/images/produce/water-bamboo.webp",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Peeled_wild_rice_stem_-_Jiaobai.jpg/960px-Peeled_wild_rice_stem_-_Jiaobai.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC0",
+    "sha256": "a8a23528295d65a9d898e1dca6f021cbec0aa149c3aaec46a49555a7fa8746f0"
+  },
+  "药芹": {
+    "image": "/images/produce/celery.jpg",
+    "source_url": "local-verified-celery",
+    "license": "Unsplash/Pexels",
+    "sha256": "local"
+  },
+  "蒜苗": {
+    "image": "/images/produce/green-garlic.webp",
+    "source_url": "https://images.unsplash.com/photo-1604880285069-e535d08ecfd2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "b199507d45d44edadd34a487483cbadb04f5247570f6a6e893d382616ff25715"
+  },
+  "蚕豆": {
+    "image": "/images/produce/fava-beans.webp",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Vicia_faba_pod_%2805%29.jpg/960px-Vicia_faba_pod_%2805%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 3.0",
+    "sha256": "98219361eb4eefe694cb7b3ac8d396c7481d3903dc50a82e1f9cf833690b9adb"
+  },
+  "青菜": {
+    "image": "/images/produce/shanghai-bok-choy.webp",
+    "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Pak-ch.jpg/960px-Pak-ch.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "Public domain",
+    "sha256": "cf7ff18069d40c69b3433db604f9f2bea1d689fdf6b1679199183300d90bad25"
+  },
+  "韭菜": {
+    "image": "/images/produce/garlic-chives.webp",
+    "source_url": "https://images.unsplash.com/photo-1581272001250-e701a29c5607?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+    "license": "Unsplash License",
+    "sha256": "fe631db8b8f925b8a750a75df62b6371a47835df71e6715d973395768a3dff00"
+  }
+}

@@ -7,3 +7,6 @@ langchain-openai>=1,<2
 langchain-aws>=1,<2
 python-dotenv>=1,<2
 pydantic>=2,<3
+numpy>=2,<3
+jieba>=0.42,<1
+fastembed>=0.4,<1

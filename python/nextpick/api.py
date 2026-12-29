@@ -11,9 +11,10 @@ from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 
 from .agent import ShoppingAgent, create_model
-from .config import Settings
+from .config import ROOT, Settings
 from .data import RedisRepository, encode, import_catalog
 from .domain import ShoppingService
+from .retrieval import DenseVectorIndex
 
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,12 @@ class AddCartRequest(BaseModel):
     userId: str = Field(min_length=1)
     productId: str = Field(min_length=1)
     quantity: int = Field(default=1, ge=1, le=99)
+
+
+class UpdateCartRequest(BaseModel):
+    userId: str = Field(min_length=1)
+    productId: str = Field(min_length=1)
+    quantity: int = Field(ge=0, le=99)
 
 
 def create_app(settings=None, redis_client=None, model=None):
@@ -50,9 +57,16 @@ def create_app(settings=None, redis_client=None, model=None):
                 await repository.put_products(catalog)
             elif catalog[0].get("currency") == "INR":
                 source = "BigBasket 英文商品目录"
+            dense_index = None
+            if configuration.app_mode == "live" and configuration.catalog_source == "unified":
+                dense_index = DenseVectorIndex.from_local_cache(
+                    catalog,
+                    ROOT / ".artifacts/unified_catalog/embeddings.npy",
+                    ROOT / ".artifacts/unified_catalog/embedding_ids.json",
+                )
             application.state.settings = configuration
             application.state.repository = repository
-            application.state.service = ShoppingService(repository, catalog)
+            application.state.service = ShoppingService(repository, catalog, dense_index=dense_index)
             application.state.agent = ShoppingAgent(application.state.service, configuration,
                                                      model if model is not None else create_model(configuration))
             application.state.catalog_source = source
@@ -83,7 +97,8 @@ def create_app(settings=None, redis_client=None, model=None):
                 "aiProvider": configuration.ai_provider, "modelName": configuration.model_name if configuration.app_mode == "live" else None,
                 "catalogSource": request.app.state.catalog_source, "productCount": len(catalog),
                 "currency": currency,
-                "searchType": "keyword_baseline", "semanticCacheEnabled": False, "redis": "connected"}
+                "searchType": request.app.state.service.retriever.search_type,
+                "semanticCacheEnabled": False, "redis": "connected"}
 
     @application.get("/api/products/featured")
     async def featured_products(request: Request, category: str | None = None, limit: int = 16):
@@ -100,11 +115,13 @@ def create_app(settings=None, redis_client=None, model=None):
     async def add_cart(body: AddCartRequest, request: Request):
         return await request.app.state.service.add_to_cart(body.userId, body.productId, body.quantity)
 
+    @application.put("/api/cart/update")
+    async def update_cart(body: UpdateCartRequest, request: Request):
+        return await request.app.state.service.update_cart_quantity(body.userId, body.productId, body.quantity)
+
     @application.get("/api/cart/{user_id}")
     async def cart(user_id: str, request: Request):
-        result = await request.app.state.service.cart(user_id)
-        result["currency"] = "CNY" if request.app.state.settings.app_mode == "demo" else "INR"
-        return result
+        return await request.app.state.service.cart(user_id)
 
     @application.delete("/api/cart/{user_id}/{product_id}")
     async def remove_cart(user_id: str, product_id: str, request: Request):
@@ -118,9 +135,26 @@ def create_app(settings=None, redis_client=None, model=None):
     async def context(userId: str, sessionId: str, request: Request, offset: int = Query(0, ge=0)):
         return await request.app.state.repository.context(userId, sessionId, offset)
 
+    @application.delete("/api/ai/chat/memory/{state_id}")
+    async def delete_memory_state(state_id: str, userId: str, request: Request):
+        result = await request.app.state.service.delete_mental_state(userId, state_id)
+        if not result.get("success"):
+            return JSONResponse(status_code=404, content=result)
+        return result
+
     @application.get("/api/ai/chat/sessions/{session_id}")
     async def session(session_id: str, request: Request):
         return await request.app.state.repository.session(session_id)
+
+    @application.delete("/api/ai/chat/sessions/{session_id}")
+    async def delete_session(session_id: str, userId: str, request: Request):
+        await request.app.state.repository.delete_session(userId, session_id)
+        return {"success": True, "deletedSessionId": session_id}
+
+    @application.delete("/api/ai/chat/sessions")
+    async def clear_sessions(userId: str, request: Request):
+        count = await request.app.state.repository.clear_sessions(userId)
+        return {"success": True, "deletedCount": count}
 
     @application.delete("/api/ai/chat/task/{session_id}")
     async def remove_task_constraint(session_id: str, request: Request, field: str | None = None, value: str | None = None):
@@ -134,7 +168,7 @@ def create_app(settings=None, redis_client=None, model=None):
                 task["excludeTerms"] = terms
             else:
                 task.pop("excludeTerms", None)
-        elif field in {"maxPrice", "minRating", "category", "excludeTerms"}:
+        elif field in {"maxPrice", "category", "excludeTerms"}:
             task.pop(field, None)
         await repository.save_task(session_id, task)
         return {"success": True, "task": task}

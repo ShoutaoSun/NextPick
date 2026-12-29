@@ -70,6 +70,8 @@ def test_cart_http_shape_additive_quantity_remove_and_clear(client):
     assert response["addedItem"]["quantity"] == 2
     response = client.post("/api/cart/add", json={"userId": "alice", "productId": "demo-eggs"}).json()
     assert response["cartSummary"]["items"][0]["quantity"] == 3
+    updated = client.put("/api/cart/update", json={"userId": "alice", "productId": "demo-eggs", "quantity": 5}).json()
+    assert updated["success"] is True and updated["cartSummary"]["summary"]["totalItems"] == 5
     removed = client.delete("/api/cart/alice/demo-eggs").json()
     assert removed["removedItem"]["productId"] == "demo-eggs"
     assert removed["cartSummary"]["summary"]["totalItems"] == 0
@@ -100,7 +102,7 @@ def test_explicit_longterm_preference_crosses_sessions_but_not_users(client):
 def test_product_health_and_error_json_contract(client):
     health = client.get("/api/health").json()
     assert health["backend"] == "python-langgraph" and health["appMode"] == "demo"
-    assert health["searchType"] == "keyword_baseline" and health["currency"] == "CNY"
+    assert health["searchType"] in {"bm25f_intent_mmr", "hybrid_bm25f_vector_intent_mmr"} and health["currency"] == "CNY"
     product = client.get("/api/products/demo-apple").json()
     assert product["success"] is True and product["product"]["salePrice"] == 8.9
     missing = client.get("/api/products/missing")
@@ -288,3 +290,21 @@ def test_unified_chinese_catalog_import_and_search():
     no_peanut = service.search("零食", exclude_terms=["花生"], limit=10)
     assert no_peanut["success"]
     assert all("花生" not in item["name"] and "花生" not in item["ingredientsText"] for item in no_peanut["products"])
+
+
+def test_delete_single_and_clear_all_history_sessions(client):
+    done(chat(client, "帮我找苹果", session="alice-s1"))
+    done(chat(client, "帮我找鸡蛋", session="alice-s2"))
+    ctx = client.get("/api/ai/chat/context", params={"userId": "alice", "sessionId": "alice-s2"}).json()
+    assert len(ctx["sessions"]) == 2
+
+    deleted = client.delete("/api/ai/chat/sessions/alice-s1", params={"userId": "alice"}).json()
+    assert deleted["success"] is True
+    assert client.get("/api/ai/chat/sessions/alice-s1").json()["messages"] == []
+    ctx_after = client.get("/api/ai/chat/context", params={"userId": "alice", "sessionId": "alice-s2"}).json()
+    assert [item["sessionId"] for item in ctx_after["sessions"]] == ["alice-s2"]
+
+    cleared = client.delete("/api/ai/chat/sessions", params={"userId": "alice"}).json()
+    assert cleared["success"] is True and cleared["deletedCount"] == 1
+    ctx_empty = client.get("/api/ai/chat/context", params={"userId": "alice", "sessionId": "alice-new"}).json()
+    assert ctx_empty["sessions"] == []

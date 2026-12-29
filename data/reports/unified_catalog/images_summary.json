@@ -1,17 +1,17 @@
 {
-  "total_skus": 7697,
-  "covered_skus": 7547,
-  "coverage_pct": 98.05,
-  "missing_honest_fallback_skus": 150,
-  "unique_external_urls": 5662,
-  "cached_external_urls": 5540,
+  "total_skus": 7295,
+  "covered_skus": 7151,
+  "coverage_pct": 98.03,
+  "missing_honest_fallback_skus": 144,
+  "unique_external_urls": 5243,
+  "cached_external_urls": 5127,
   "external_cache_rate_pct": 97.8,
-  "unique_local_image_files": 5556,
-  "total_cached_webp_mb": 234.65,
+  "unique_local_image_files": 5220,
+  "total_cached_webp_mb": 216.22,
   "by_image_kind": {
-    "product_exact": 5231,
-    "spu_fallback": 2300,
-    "none": 150,
-    "category_representative": 16
+    "product_exact": 4818,
+    "spu_fallback": 2168,
+    "category_representative": 165,
+    "none": 144
   }
 }

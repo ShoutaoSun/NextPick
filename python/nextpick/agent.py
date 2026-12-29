@@ -1,5 +1,6 @@
 """A LangGraph shopping loop with thin tools over the shopping domain."""
 
+import asyncio
 from dataclasses import dataclass, field
 import json
 import re
@@ -15,6 +16,14 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from .config import Settings
 from .data import encode
 from .domain import CATEGORY_NAMES, ShoppingService, product_attachment
+from .memory import (
+    EpisodicRecord,
+    MentalStateNode,
+    MindReasoner,
+    StateConsolidator,
+    extract_explicit_candidates,
+    format_mind_brief_for_prompt,
+)
 
 
 Emit = Callable[[str, dict], Awaitable[None]]
@@ -53,6 +62,7 @@ class TurnContext:
     request: str
     task: dict
     preferences: list[str]
+    mind_brief: dict = field(default_factory=dict)
     product_groups: dict[str, list[dict]] = field(default_factory=dict)
     cart_updated: bool = False
 
@@ -63,6 +73,10 @@ class ShoppingAgent:
         self.repository = service.repository
         self.settings = settings
         self.model = model
+        embed_fn = service.retriever.dense.embed_query_fn if service.retriever.dense else None
+        self.mind_reasoner = MindReasoner(embed_fn=embed_fn, model=model)
+        self.consolidator = StateConsolidator(model=model)
+        self._bg_tasks: set[asyncio.Task] = set()
 
     def tools(self, context: TurnContext):
         service = self.service
@@ -70,7 +84,7 @@ class ShoppingAgent:
 
         @tool
         async def search_products(query: str = "", category: str | None = None, maxPrice: float | None = None,
-                                  minRating: float | None = None, limit: int = 8,
+                                  limit: int = 8,
                                   excludeTerms: list[str] | None = None, excludePrevious: bool = False,
                                   resetFilters: bool = False) -> dict:
             """查询真实商品目录。英文目录请把中文需求转成简短英文商品词，不要直接提交整句话。
@@ -90,13 +104,17 @@ class ShoppingAgent:
                 task["category"] = category
             if maxPrice is not None:
                 task["maxPrice"] = maxPrice
-            if minRating is not None:
-                task["minRating"] = minRating
             if excludeTerms is not None:
                 task["excludeTerms"] = excludeTerms
-            result = service.search(task.get("query", ""), task.get("category"), task.get("maxPrice"),
-                                    task.get("minRating"), limit, task.get("excludeTerms"),
-                                    context.task.get("lastProductIds", []) if excludePrevious else [])
+            result = service.search(
+                task.get("query", ""),
+                task.get("category"),
+                task.get("maxPrice"),
+                limit,
+                task.get("excludeTerms"),
+                context.task.get("lastProductIds", []) if excludePrevious else [],
+                personalization=context.mind_brief.get("retrievalDirectives"),
+            )
             task["lastProductIds"] = [product["id"] for product in result["products"]]
             context.task = task
             # Refining the same query replaces its earlier candidates, including
@@ -144,13 +162,25 @@ class ShoppingAgent:
         async def save_memory(fact: str, topics: list[str] | None = None) -> dict:
             """保存用户明确要求记住的长期饮食偏好或限制。不能保存本次预算、临时排除和一次性请求。"""
             await repository.save_preference(context.user_id, fact)
-            return {"success": True, "message": "已保存长期购物偏好。", "fact": fact}
+            events = await self._consolidate_text_sync(context.user_id, context.session_id, fact)
+            return {
+                "success": True,
+                "message": "已保存并整合至心智记忆系统。",
+                "fact": fact,
+                "evolutionEvents": [e.to_dict() for e in events],
+            }
 
         @tool
         async def search_my_memories(query: str = "") -> dict:
-            """读取当前用户此前明确保存的长期购物偏好。"""
+            """读取当前用户此前保存的长期购物偏好与结构化心智状态。"""
             preferences = await repository.preferences(context.user_id)
-            return {"found": bool(preferences), "memories": preferences}
+            raw_states = await repository.mental_states(context.user_id) if hasattr(repository, "mental_states") else []
+            active_states = [
+                {"family": s["family"], "dimension": s["dimension"], "value": s["value"], "confidence": s["confidence"]}
+                for s in raw_states if s.get("status") == "active"
+            ]
+            combined = [s["value"] for s in active_states] + [p for p in preferences if all(p not in s["value"] for s in active_states)]
+            return {"found": bool(combined), "memories": combined, "mentalStates": active_states}
 
         @tool
         async def view_recent_conversation() -> dict:
@@ -237,10 +267,83 @@ class ShoppingAgent:
             arguments["excludePrevious"] = "换一批" in request
         return AIMessage(content="", tool_calls=[{"name": name, "args": arguments, "id": str(uuid4()), "type": "tool_call"}])
 
+    async def _consolidate_text_sync(self, user_id: str, session_id: str, text: str):
+        """Fast deterministic consolidation (<1ms) so explicit preferences appear immediately."""
+        if not hasattr(self.repository, "mental_states"):
+            return []
+        candidates = extract_explicit_candidates(text)
+        if not candidates:
+            return []
+        ep = EpisodicRecord(
+            episode_id=f"ep_{uuid4().hex[:10]}",
+            user_id=user_id,
+            session_id=session_id,
+            source_type="explicit_dialogue",
+            event_kind="utterance",
+            text=text[:120],
+        )
+        await self.repository.append_episode(user_id, ep.to_dict())
+        raw_states = await self.repository.mental_states(user_id)
+        existing = [MentalStateNode.from_dict(s) for s in raw_states]
+        updated, events = self.consolidator.apply_candidates(existing, candidates, ep)
+        if events:
+            await self.repository.save_mental_states(user_id, [s.to_dict() for s in updated])
+            await self.repository.append_evolution_events(user_id, [e.to_dict() for e in events])
+            # Sync active state summaries back into legacy preferences set for backward compatibility
+            for ev in events:
+                if ev.action in {"ADD", "SUPERSEDE"} and ev.new_value:
+                    await self.repository.save_preference(user_id, ev.new_value)
+        return events
+
+    async def _consolidate_turn_background(self, user_id: str, session_id: str, request_text: str):
+        """Asynchronous post-turn LLM consolidation (runs after streaming ends, zero TTFT overhead)."""
+        try:
+            if not hasattr(self.repository, "mental_states"):
+                return
+            candidates = await self.consolidator.extract_candidates_async(request_text)
+            if not candidates:
+                return
+            ep = EpisodicRecord(
+                episode_id=f"ep_{uuid4().hex[:10]}",
+                user_id=user_id,
+                session_id=session_id,
+                source_type="explicit_dialogue",
+                event_kind="utterance",
+                text=request_text[:120],
+            )
+            await self.repository.append_episode(user_id, ep.to_dict())
+            raw_states = await self.repository.mental_states(user_id)
+            existing = [MentalStateNode.from_dict(s) for s in raw_states]
+            updated, events = self.consolidator.apply_candidates(existing, candidates, ep)
+            if events:
+                await self.repository.save_mental_states(user_id, [s.to_dict() for s in updated])
+                await self.repository.append_evolution_events(user_id, [e.to_dict() for e in events])
+        except Exception:
+            pass
+
     async def run(self, user_id, session_id, request, emit: Emit):
         session = await self.repository.session(session_id)
+        # Step 1: Online Mind Reasoner (Scheme A: millisecond local fast-path + LLM escalation when ambiguous)
+        mind_started = time.monotonic()
+        await emit("step", {"key": "mind", "label": "心智状态推理与情境判定", "status": "started"})
+        raw_states = await self.repository.mental_states(user_id) if hasattr(self.repository, "mental_states") else []
+        raw_episodes = await self.repository.episodes(user_id, limit=40) if hasattr(self.repository, "episodes") else []
+        nodes = [MentalStateNode.from_dict(s) for s in raw_states]
+        episodes = [EpisodicRecord(**e) for e in raw_episodes if isinstance(e, dict) and "episode_id" in e]
+        mind_brief = await self.mind_reasoner.reason(request, nodes, episodes, session["messages"])
+        if hasattr(self.repository, "save_working_mind"):
+            await self.repository.save_working_mind(session_id, mind_brief)
+        await emit("step", {
+            "key": "mind",
+            "label": f"心智推理 · {mind_brief['situationLabel']}" + (
+                f"（暂挂起 {len(mind_brief['suspendedStates'])} 项）" if mind_brief.get("suspendedStates") else ""
+            ),
+            "status": "finished",
+            "durationMs": round((time.monotonic() - mind_started) * 1000),
+        })
+
         context = TurnContext(user_id, session_id, request, await self.repository.task(session_id),
-                              await self.repository.preferences(user_id))
+                              await self.repository.preferences(user_id), mind_brief=mind_brief)
         tools = self.tools(context)
         tool_node = ToolNode(tools, handle_tool_errors=True)
         model = self.model.bind_tools(tools) if self.model else None
@@ -276,7 +379,9 @@ class ShoppingAgent:
                     "用户说第一个/第二个，使用当前任务 lastProductIds 的对应ID；不确定则澄清。"
                     "工具返回的商品卡按返回顺序展示，你的文字必须与卡片一致，不要在文字中另外重排。"
                     "需要食谱时可简述食材，再用商品工具查询；烹饪知识可直接回答，商品事实仍必须查工具。"
-                    "回答简短实用。当前用户偏好：" + encode(context.preferences) + "。当前任务：" + encode(context.task)
+                    "回答简短实用。如果下方给出了本轮心智状态，请自然融入推荐与理由中，切勿套用被本轮挂起的状态，也不要机械复述'我记得你曾经说过'。\n"
+                    + format_mind_brief_for_prompt(context.mind_brief)
+                    + "\n历史偏好列表：" + encode(context.preferences) + "。当前任务：" + encode(context.task)
                 )
                 response = await model.ainvoke([SystemMessage(prompt), *state["messages"]])
             else:
@@ -343,6 +448,12 @@ class ShoppingAgent:
             usage["outputTokens"] += metadata.get("output_tokens", 0)
             usage["totalTokens"] += metadata.get("total_tokens", 0)
         await self.repository.save_turn(user_id, session_id, request, reply, attachments, context.task)
+        # Step 2: Post-turn State Consolidation (fast deterministic immediately; LLM nuanced fallback asynchronously)
+        sync_events = await self._consolidate_text_sync(user_id, session_id, request)
+        if not sync_events and self.model:
+            bg = asyncio.create_task(self._consolidate_turn_background(user_id, session_id, request))
+            self._bg_tasks.add(bg)
+            bg.add_done_callback(self._bg_tasks.discard)
         return {"content": reply, "attachments": attachments, "suggestedFollowUps": ["查看购物车", "换一批商品", "我有哪些已保存的偏好？"],
                 "isCachedResponse": False, "usage": usage, "appMode": self.settings.app_mode,
-                "cartUpdated": context.cart_updated, "task": context.task}
+                "cartUpdated": context.cart_updated, "task": context.task, "workingMind": context.mind_brief}
