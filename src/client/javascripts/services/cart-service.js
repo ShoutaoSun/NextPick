@@ -1,17 +1,18 @@
 export async function addToCart(userId, productId, quantity = 1, options = {}) {
-    const { onLoad, onSuccess, onError } = options;
+    const { onLoad, onSuccess, onError, shopId = null, shopName = null, unitPrice = null } = options;
 
     try {
         onLoad?.();
 
+        const payload = { userId, productId, quantity };
+        if (shopId) payload.shopId = shopId;
+        if (shopName) payload.shopName = shopName;
+        if (unitPrice != null) payload.unitPrice = unitPrice;
+
         const res = await fetch('/api/cart/add', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                userId,
-                productId,
-                quantity
-            }),
+            body: JSON.stringify(payload),
         });
 
         const result = await res.json();
@@ -70,6 +71,21 @@ export async function clearCart(userId) {
     const result = await res.json();
     if (!res.ok || !result.success) {
         throw new Error(result.error || '清空购物车失败');
+    }
+    return result;
+}
+
+export async function checkoutCart(userId, orderId = null) {
+    const body = { userId };
+    if (orderId) body.orderId = orderId;
+    const res = await fetch('/api/orders/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    const result = await res.json();
+    if (!res.ok || !result.success) {
+        throw new Error(result.error || '提交订单失败');
     }
     return result;
 }

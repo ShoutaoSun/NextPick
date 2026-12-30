@@ -24,6 +24,13 @@ from .memory import (
     extract_explicit_candidates,
     format_mind_brief_for_prompt,
 )
+from .workflow import (
+    CriticVerdict,
+    ResponseCritic,
+    ShoppingPlan,
+    format_plan_for_prompt,
+    plan_shopping_query,
+)
 
 
 Emit = Callable[[str, dict], Awaitable[None]]
@@ -63,6 +70,10 @@ class TurnContext:
     task: dict
     preferences: list[str]
     mind_brief: dict = field(default_factory=dict)
+    plan: ShoppingPlan | None = None
+    critic_verdict: CriticVerdict | None = None
+    critic_retries: int = 0
+    tool_calls_used: list[str] = field(default_factory=list)
     product_groups: dict[str, list[dict]] = field(default_factory=dict)
     cart_updated: bool = False
 
@@ -76,6 +87,7 @@ class ShoppingAgent:
         embed_fn = service.retriever.dense.embed_query_fn if service.retriever.dense else None
         self.mind_reasoner = MindReasoner(embed_fn=embed_fn, model=model)
         self.consolidator = StateConsolidator(model=model)
+        self.critic = ResponseCritic()
         self._bg_tasks: set[asyncio.Task] = set()
 
     def tools(self, context: TurnContext):
@@ -351,6 +363,20 @@ class ShoppingAgent:
                   "view_cart": "查看购物车", "remove_from_cart": "移除商品", "clear_cart": "清空购物车",
                   "save_memory": "保存长期偏好", "search_my_memories": "读取长期偏好", "view_recent_conversation": "回顾会话"}
 
+        async def planner_node(state):
+            started = time.monotonic()
+            plan = plan_shopping_query(request, context.task, context.mind_brief)
+            context.plan = plan
+            if plan.intent_type in {"composite_bundle", "recipe_ingredients"} and len(plan.slots) >= 2:
+                slot_names = " + ".join(s.query for s in plan.slots)
+                await emit("step", {
+                    "key": "planner",
+                    "label": f"任务拆解规划 · {slot_names}",
+                    "status": "finished",
+                    "durationMs": round((time.monotonic() - started) * 1000),
+                })
+            return {}
+
         async def shopper(state):
             started = time.monotonic()
             await emit("step", {"key": "shopper", "label": "演示模式：确定性工具规划" if not model else "分析购物需求", "status": "started"})
@@ -367,6 +393,7 @@ class ShoppingAgent:
                         "当前商品来自 BigBasket 英文目录，价格单位为印度卢比 INR，不得当成人民币；保留原始价格。"
                         "搜索时把中文需求转成简短英文商品词，例如苹果->apple、早餐->oats 或 bread，必要时分别查询。"
                     )
+                plan_hint = format_plan_for_prompt(context.plan) if context.plan else ""
                 prompt = (
                     "你是 NextPick 中文购物助手。始终使用简体中文回复。"
                     "商品、价格、ID、购物车必须来自工具，禁止编造；不要声称已经完成未调用的工具操作。"
@@ -381,6 +408,7 @@ class ShoppingAgent:
                     "需要食谱时可简述食材，再用商品工具查询；烹饪知识可直接回答，商品事实仍必须查工具。"
                     "回答简短实用。如果下方给出了本轮心智状态，请自然融入推荐与理由中，切勿套用被本轮挂起的状态，也不要机械复述'我记得你曾经说过'。\n"
                     + format_mind_brief_for_prompt(context.mind_brief)
+                    + (f"\n{plan_hint}" if plan_hint else "")
                     + "\n历史偏好列表：" + encode(context.preferences) + "。当前任务：" + encode(context.task)
                 )
                 response = await model.ainvoke([SystemMessage(prompt), *state["messages"]])
@@ -393,15 +421,72 @@ class ShoppingAgent:
             calls = state["messages"][-1].tool_calls
             started = time.monotonic()
             for call in calls:
+                context.tool_calls_used.append(call["name"])
                 await emit("step", {"key": call["id"], "label": labels.get(call["name"], "调用购物工具"), "status": "started"})
             result = await tool_node.ainvoke(state)
             for call in calls:
                 await emit("step", {"key": call["id"], "label": labels.get(call["name"], "调用购物工具"), "status": "finished", "durationMs": round((time.monotonic() - started) * 1000)})
             return result
 
-        graph = (StateGraph(MessagesState).add_node("shopper", shopper).add_node("tools", execute_tools)
-                 .add_edge(START, "shopper").add_conditional_edges("shopper", tools_condition, {"tools": "tools", END: END})
-                 .add_edge("tools", "shopper").compile())
+        async def critic_node(state):
+            started = time.monotonic()
+            candidate_reply = text_content(state["messages"][-1])
+            shown_products = []
+            seen_ids = set()
+            for group in context.product_groups.values():
+                for prod in group:
+                    if prod["id"] not in seen_ids:
+                        seen_ids.add(prod["id"])
+                        shown_products.append(prod)
+            verdict = self.critic.verify(
+                request=request,
+                reply=candidate_reply,
+                plan=context.plan or ShoppingPlan(intent_type="single_search"),
+                task=context.task,
+                mind_brief=context.mind_brief,
+                products_shown=shown_products,
+                tool_calls_used=context.tool_calls_used,
+                cart_updated=context.cart_updated,
+            )
+            context.critic_verdict = verdict
+            if not verdict.passed and model is not None and context.critic_retries < 1:
+                context.critic_retries += 1
+                await emit("step", {
+                    "key": f"critic-retry-{context.critic_retries}",
+                    "label": f"反思质检发现违规（{verdict.checks_passed}/{verdict.checks_total}）· 自动修正中",
+                    "status": "finished",
+                    "durationMs": round((time.monotonic() - started) * 1000),
+                })
+                return {"messages": [HumanMessage(content=verdict.correction_prompt)]}
+            await emit("step", {
+                "key": "critic",
+                "label": f"反思质检通过（{verdict.checks_passed}/{verdict.checks_total}）" if verdict.passed else f"反思质检完成（{verdict.checks_passed}/{verdict.checks_total}）",
+                "status": "finished",
+                "durationMs": round((time.monotonic() - started) * 1000),
+            })
+            return {}
+
+        def route_after_shopper(state):
+            return "tools" if tools_condition(state) == "tools" else "critic"
+
+        def route_after_critic(state):
+            if context.critic_verdict and not context.critic_verdict.passed and model is not None and isinstance(state["messages"][-1], HumanMessage):
+                return "shopper"
+            return END
+
+        graph = (
+            StateGraph(MessagesState)
+            .add_node("planner", planner_node)
+            .add_node("shopper", shopper)
+            .add_node("tools", execute_tools)
+            .add_node("critic", critic_node)
+            .add_edge(START, "planner")
+            .add_edge("planner", "shopper")
+            .add_conditional_edges("shopper", route_after_shopper, {"tools": "tools", "critic": "critic"})
+            .add_edge("tools", "shopper")
+            .add_conditional_edges("critic", route_after_critic, {"shopper": "shopper", END: END})
+            .compile()
+        )
         # Redis persists completed UI turns explicitly. We intentionally do not add a second
         # LangGraph checkpointer here; interrupted tool runs are not resumable in this demo.
         history = session["messages"][-self.settings.max_context_messages:]
@@ -456,4 +541,9 @@ class ShoppingAgent:
             bg.add_done_callback(self._bg_tasks.discard)
         return {"content": reply, "attachments": attachments, "suggestedFollowUps": ["查看购物车", "换一批商品", "我有哪些已保存的偏好？"],
                 "isCachedResponse": False, "usage": usage, "appMode": self.settings.app_mode,
-                "cartUpdated": context.cart_updated, "task": context.task, "workingMind": context.mind_brief}
+                "cartUpdated": context.cart_updated, "task": context.task, "workingMind": context.mind_brief,
+                "workflowMeta": {
+                    "plan": context.plan.to_dict() if context.plan else None,
+                    "critic": context.critic_verdict.to_dict() if context.critic_verdict else None,
+                    "retries": context.critic_retries,
+                }}

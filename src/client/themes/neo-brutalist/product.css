@@ -428,6 +428,39 @@
     }
 }
 
+.offer-badge-bundle {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.offer-stock {
+    font-size: 0.72rem;
+    color: #6b7280;
+}
+
+.offer-stock-low {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.offer-price-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.12rem;
+    flex-shrink: 0;
+}
+
+.offer-delivered-total {
+    font-size: 0.72rem;
+    color: #6b7280;
+}
+
+.offer-delivered-free {
+    color: #059669;
+    font-weight: 500;
+}
+
 @container (max-width: 720px) {
     .product-detail {
         grid-template-columns: 1fr;

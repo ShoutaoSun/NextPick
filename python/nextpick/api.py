@@ -14,6 +14,16 @@ from .agent import ShoppingAgent, create_model
 from .config import ROOT, Settings
 from .data import RedisRepository, encode, import_catalog
 from .domain import ShoppingService
+from .inventory import InventoryManager
+from .messaging import (
+    BehaviorFeatureConsumer,
+    InProcessEventBroker,
+    OrderFulfillmentConsumer,
+    TOPIC_ORDER_CREATED,
+    TOPIC_USER_BEHAVIOR,
+    create_event_broker,
+)
+from .orders import create_order_store
 from .retrieval import DenseVectorIndex
 
 
@@ -31,6 +41,14 @@ class AddCartRequest(BaseModel):
     userId: str = Field(min_length=1)
     productId: str = Field(min_length=1)
     quantity: int = Field(default=1, ge=1, le=99)
+    shopId: str | None = None
+    shopName: str | None = None
+    unitPrice: float | None = None
+
+
+class CheckoutRequest(BaseModel):
+    userId: str = Field(min_length=1)
+    orderId: str | None = None
 
 
 class UpdateCartRequest(BaseModel):
@@ -64,14 +82,44 @@ def create_app(settings=None, redis_client=None, model=None):
                     ROOT / ".artifacts/unified_catalog/embeddings.npy",
                     ROOT / ".artifacts/unified_catalog/embedding_ids.json",
                 )
+            order_store = create_order_store(configuration)
+            inventory = InventoryManager(redis, order_store, prefix=configuration.storage_prefix)
+            broker = await create_event_broker(configuration)
+
+            service = ShoppingService(repository, catalog, dense_index=dense_index, inventory=inventory, broker=broker)
+            order_consumer = OrderFulfillmentConsumer(order_store, inventory, broker)
+            behavior_consumer = BehaviorFeatureConsumer(redis, prefix=configuration.storage_prefix, service=service)
+            broker.subscribe(TOPIC_ORDER_CREATED, order_consumer.group_id, order_consumer.handle)
+            broker.subscribe(TOPIC_USER_BEHAVIOR, behavior_consumer.group_id, behavior_consumer.handle)
+            try:
+                await broker.start()
+            except Exception:
+                # If Kafka container is not running, degrade cleanly to in-process async broker
+                broker = InProcessEventBroker()
+                service.broker = broker
+                order_consumer = OrderFulfillmentConsumer(order_store, inventory, broker)
+                behavior_consumer = BehaviorFeatureConsumer(redis, prefix=configuration.storage_prefix, service=service)
+                broker.subscribe(TOPIC_ORDER_CREATED, order_consumer.group_id, order_consumer.handle)
+                broker.subscribe(TOPIC_USER_BEHAVIOR, behavior_consumer.group_id, behavior_consumer.handle)
+                await broker.start()
+
             application.state.settings = configuration
             application.state.repository = repository
-            application.state.service = ShoppingService(repository, catalog, dense_index=dense_index)
+            application.state.order_store = order_store
+            application.state.inventory = inventory
+            application.state.broker = broker
+            application.state.service = service
             application.state.agent = ShoppingAgent(application.state.service, configuration,
                                                      model if model is not None else create_model(configuration))
             application.state.catalog_source = source
             yield
         finally:
+            if hasattr(application.state, "broker"):
+                with suppress(Exception):
+                    await application.state.broker.stop()
+            if hasattr(application.state, "order_store"):
+                with suppress(Exception):
+                    application.state.order_store.close()
             if redis_client is None:
                 await redis.aclose()
 
@@ -98,6 +146,9 @@ def create_app(settings=None, redis_client=None, model=None):
                 "catalogSource": request.app.state.catalog_source, "productCount": len(catalog),
                 "currency": currency,
                 "searchType": request.app.state.service.retriever.search_type,
+                "orderStore": request.app.state.order_store.backend_name,
+                "eventBroker": request.app.state.broker.backend_name,
+                "inventoryCircuit": request.app.state.inventory.breaker.status(),
                 "semanticCacheEnabled": False, "redis": "connected"}
 
     @application.get("/api/products/featured")
@@ -113,7 +164,25 @@ def create_app(settings=None, redis_client=None, model=None):
 
     @application.post("/api/cart/add")
     async def add_cart(body: AddCartRequest, request: Request):
-        return await request.app.state.service.add_to_cart(body.userId, body.productId, body.quantity)
+        return await request.app.state.service.add_to_cart(
+            body.userId, body.productId, body.quantity,
+            shop_id=body.shopId, shop_name=body.shopName, unit_price=body.unitPrice,
+        )
+
+    @application.post("/api/orders/checkout")
+    async def checkout_order(body: CheckoutRequest, request: Request):
+        return await request.app.state.service.checkout(body.userId, order_id=body.orderId)
+
+    @application.get("/api/orders/{user_id}")
+    async def list_orders(user_id: str, request: Request, limit: int = Query(20, ge=1, le=50)):
+        orders = await request.app.state.order_store.list_orders(user_id, limit=limit)
+        return {"success": True, "orders": orders}
+
+    @application.get("/api/inventory/{shop_id}/{sku_id}")
+    async def get_inventory(shop_id: str, sku_id: str, request: Request):
+        stock = await request.app.state.inventory.get_stock(shop_id, sku_id)
+        return {"success": True, "shopId": shop_id, "skuId": sku_id, "stock": stock,
+                "circuit": request.app.state.inventory.breaker.status()}
 
     @application.put("/api/cart/update")
     async def update_cart(body: UpdateCartRequest, request: Request):

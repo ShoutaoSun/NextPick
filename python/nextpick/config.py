@@ -31,6 +31,13 @@ class Settings:
     max_session_messages: int = 200
     max_agent_steps: int = 16
     model_timeout_seconds: float = 90
+    mysql_host: str | None = None
+    mysql_port: int = 3306
+    mysql_user: str = "nextpick"
+    mysql_password: str = "nextpick_password"
+    mysql_database: str = "nextpick"
+    orders_sqlite_path: str = str(ROOT / ".local-data/orders.db")
+    kafka_bootstrap_servers: str | None = None
 
     @classmethod
     def from_env(cls):
@@ -55,6 +62,13 @@ class Settings:
             max_session_messages=int(os.getenv("MAX_SESSION_MESSAGES", "200")),
             max_agent_steps=int(os.getenv("MAX_AGENT_STEPS", "16")),
             model_timeout_seconds=float(os.getenv("MODEL_TIMEOUT_SECONDS", "90")),
+            mysql_host=os.getenv("MYSQL_HOST") or None,
+            mysql_port=int(os.getenv("MYSQL_PORT", "3306")),
+            mysql_user=os.getenv("MYSQL_USER", "nextpick"),
+            mysql_password=os.getenv("MYSQL_PASSWORD", "nextpick_password"),
+            mysql_database=os.getenv("MYSQL_DATABASE", "nextpick"),
+            orders_sqlite_path=os.getenv("ORDERS_SQLITE_PATH", str(ROOT / ".local-data/orders.db")),
+            kafka_bootstrap_servers=os.getenv("KAFKA_BOOTSTRAP_SERVERS") or None,
         )
 
     def validate(self):

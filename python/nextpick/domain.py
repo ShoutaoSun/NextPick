@@ -4,6 +4,7 @@ import re
 from uuid import uuid4
 
 from .data import RedisRepository, utc_now
+from .inventory import InventoryManager, RedisDistributedLock
 from .memory import (
     EpisodicRecord,
     EvolutionEvent,
@@ -11,6 +12,7 @@ from .memory import (
     StateConsolidator,
     extract_behavior_candidates,
 )
+from .messaging import TOPIC_ORDER_CREATED, TOPIC_USER_BEHAVIOR
 from .retrieval import DenseVectorIndex, HybridRetriever
 
 
@@ -50,10 +52,19 @@ def matches(term, text):
 
 
 class ShoppingService:
-    def __init__(self, repository: RedisRepository, catalog, dense_index: DenseVectorIndex | None = None):
+    def __init__(
+        self,
+        repository: RedisRepository,
+        catalog,
+        dense_index: DenseVectorIndex | None = None,
+        inventory: InventoryManager | None = None,
+        broker=None,
+    ):
         self.repository = repository
         self.catalog = catalog
         self.retriever = HybridRetriever(catalog, dense_index=dense_index)
+        self.inventory = inventory
+        self.broker = broker
 
     async def product(self, product_id):
         product = await self.repository.get_product(product_id)
@@ -74,6 +85,12 @@ class ShoppingService:
             ]
             variants.sort(key=lambda item: (item["salePrice"], item["id"]))
             enriched["variants"] = variants[:12]
+        if self.inventory and enriched.get("offers"):
+            live_offers = []
+            for offer in enriched["offers"]:
+                stock = await self.inventory.get_stock(offer["shopId"], enriched["id"])
+                live_offers.append({**offer, "stock": stock})
+            enriched["offers"] = live_offers
         return enriched
 
     def featured(self, category=None, limit=16):
@@ -181,23 +198,41 @@ class ShoppingService:
             "totalItems": sum(item["quantity"] for item in enriched), "totalPrice": round(price, 2),
             "totalMarketPrice": round(market, 2), "totalDiscount": round(max(0.0, market - price), 2)}, "updatedAt": utc_now()}
 
-    async def add_to_cart(self, user_id, product_id, quantity=1):
+    async def add_to_cart(self, user_id, product_id, quantity=1, shop_id=None, shop_name=None, unit_price=None):
         if quantity < 1 or quantity > 99:
             return {"success": False, "error": "商品数量必须在 1～99 之间。"}
         product = await self.product(product_id)
         if not product:
             return {"success": False, "error": "未找到该商品，请先搜索并使用真实商品 ID。"}
+        offers = product.get("offers") or []
+        chosen_offer = None
+        if shop_id and offers:
+            chosen_offer = next((o for o in offers if o["shopId"] == shop_id), None)
+        if not chosen_offer and offers:
+            chosen_offer = min(offers, key=lambda o: (o.get("singleBuyTotalCny", o["priceCny"]), o["priceCny"]))
+        effective_price = float(unit_price) if (unit_price is not None and unit_price > 0) else (
+            float(chosen_offer["priceCny"]) if chosen_offer else float(product["salePrice"])
+        )
+        effective_shop_id = shop_id or (chosen_offer["shopId"] if chosen_offer else "shop_default")
+        effective_shop_name = shop_name or (chosen_offer["shopName"] if chosen_offer else "自营仓")
         items = await self.repository.cart_items(user_id)
         previous = next((item for item in items if item["productId"] == product_id), None)
         item = {"productId": product_id, "name": product["name"], "brand": product.get("brand", ""),
-                "salePrice": product["salePrice"], "marketPrice": product["marketPrice"],
+                "shopId": effective_shop_id, "shopName": effective_shop_name,
+                "salePrice": round(effective_price, 2), "marketPrice": product["marketPrice"],
                 "image": product.get("image", ""), "currency": product.get("currency", "CNY"),
                 "quantity": quantity + (previous["quantity"] if previous else 0),
                 "addedAt": previous["addedAt"] if previous else utc_now()}
         await self.repository.save_cart_item(user_id, item)
         await self.record_cart_behavior(user_id, "cart_add", product)
-        return {"success": True, "message": f"已将 {quantity} 件 {product['name']} 加入购物车。",
-                "addedItem": {"productId": product_id, "name": product["name"], "quantity": quantity, "price": product["salePrice"]},
+        if self.broker is not None:
+            await self.broker.publish(
+                TOPIC_USER_BEHAVIOR,
+                {"userId": user_id, "eventKind": "cart_add", "skuId": product_id, "shopId": effective_shop_id},
+                key=user_id,
+            )
+        return {"success": True, "message": f"已将 {quantity} 件 {product['name']}（{effective_shop_name}）加入购物车。",
+                "addedItem": {"productId": product_id, "name": product["name"], "shopId": effective_shop_id, "shopName": effective_shop_name, "quantity": quantity, "price": round(effective_price, 2)},
                 "cartSummary": await self.cart(user_id)}
 
     async def update_cart_quantity(self, user_id, product_id, quantity):
@@ -227,6 +262,108 @@ class ShoppingService:
         count = len(await self.repository.cart_items(user_id))
         await self.repository.clear_cart(user_id)
         return {"success": True, "message": "购物车已清空。", "itemsCleared": count}
+
+    async def checkout(self, user_id: str, order_id: str | None = None, items_override: list[dict] | None = None) -> dict:
+        """High-concurrency anti-overselling checkout:
+        Per-user distributed lock -> Redis Lua atomic stock pre-deduction (or DB optimistic-lock fallback)
+        -> Kafka async order persistence + behavior event stream -> clear cart.
+        """
+        if self.inventory is None:
+            return {"success": False, "error": "库存与订单服务未初始化。"}
+
+        resolved_order_id = order_id or f"ORD-{uuid4().hex[:10].upper()}"
+        catalog_by_id = {item["id"]: item for item in self.catalog}
+
+        async def _execute_checkout():
+            if items_override is not None:
+                order_items = list(items_override)
+            else:
+                cart_items = await self.repository.cart_items(user_id)
+                if not cart_items:
+                    return {"success": False, "reason": "EMPTY_CART", "error": "购物车为空，请先加购商品。"}
+                order_items = [
+                    {
+                        "shopId": ci.get("shopId") or "shop_default",
+                        "shopName": ci.get("shopName") or "自营仓",
+                        "skuId": ci["productId"],
+                        "skuName": ci["name"],
+                        "unitPrice": float(ci["salePrice"]),
+                        "quantity": int(ci["quantity"]),
+                    }
+                    for ci in cart_items
+                ]
+
+            total_amount = round(sum(float(i["unitPrice"]) * int(i["quantity"]) for i in order_items), 2)
+            deduct = await self.inventory.pre_deduct_order(
+                order_id=resolved_order_id,
+                user_id=user_id,
+                items=order_items,
+                total_amount=total_amount,
+            )
+            if not deduct.get("success"):
+                return deduct
+
+            # Publish async Kafka fulfillment event unless DB fallback already persisted synchronously
+            if not deduct.get("persistedSync") and not deduct.get("idempotentHit"):
+                event_payload = {
+                    "orderId": resolved_order_id,
+                    "userId": user_id,
+                    "items": order_items,
+                    "totalAmount": total_amount,
+                    "deductSource": deduct.get("deductSource", "redis_lua"),
+                }
+                if self.broker is not None:
+                    await self.broker.publish(TOPIC_ORDER_CREATED, event_payload, key=resolved_order_id)
+                else:
+                    await self.inventory.order_store.persist_order_with_optimistic_lock(
+                        resolved_order_id, user_id, order_items, total_amount, deduct_source="redis_lua"
+                    )
+
+            # Publish user behavior event to Consumer Group 2 (ShopMindMem + real-time hot SKUs)
+            if self.broker is not None and not deduct.get("idempotentHit"):
+                for oi in order_items:
+                    await self.broker.publish(
+                        TOPIC_USER_BEHAVIOR,
+                        {
+                            "userId": user_id,
+                            "eventKind": "order_placed",
+                            "skuId": oi["skuId"],
+                            "shopId": oi["shopId"],
+                            "product": catalog_by_id.get(oi["skuId"]),
+                        },
+                        key=user_id,
+                    )
+
+            if items_override is None:
+                await self.repository.clear_cart(user_id)
+
+            return {
+                "success": True,
+                "orderId": resolved_order_id,
+                "totalAmount": total_amount,
+                "currency": "CNY",
+                "status": "CONFIRMED" if deduct.get("persistedSync") else "LOCKED_ASYNC_SYNC",
+                "idempotentHit": bool(deduct.get("idempotentHit")),
+                "deductSource": deduct.get("deductSource"),
+                "mqBackend": getattr(self.broker, "backend_name", "none"),
+                "dbBackend": getattr(self.inventory.order_store, "backend_name", "sqlite"),
+                "items": order_items,
+                "message": f"下单成功（订单号 {resolved_order_id}），已原子锁定库存并异步落库。",
+            }
+
+        # Guard concurrent duplicate checkout clicks per user via Redis distributed lock
+        if self.repository is not None and self.inventory.redis is not None and not self.inventory.breaker.is_open and items_override is None:
+            lock = RedisDistributedLock(
+                self.inventory.redis,
+                f"{self.inventory.prefix}:lock:checkout:{user_id}",
+                ttl_ms=4000,
+                wait_timeout_sec=1.0,
+            )
+            async with lock:
+                if not lock.acquired:
+                    return {"success": False, "reason": "CONCURRENT_CHECKOUT", "error": "订单正在处理中，请勿重复提交。"}
+                return await _execute_checkout()
+        return await _execute_checkout()
 
     async def record_cart_behavior(self, user_id: str, event_kind: str, product: dict, session_id: str = "storefront"):
         """Feed implicit cart add/remove actions into ShopMindMem (REINFORCE / decay)."""

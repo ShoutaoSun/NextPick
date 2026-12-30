@@ -165,17 +165,33 @@ export class ProductDetail {
         const list = this.root.querySelector('.offers-list');
         const count = this.root.querySelector('.offers-count');
         if (!section || !list) return;
-        const offers = product.offers || [];
+        const offers = (product.offers || []).map((offer) => {
+            const fee = Number(offer.shippingFeeCny || 0);
+            const minOrd = Number(offer.minOrderCny || 0);
+            const effShip = fee <= 0 || (minOrd > 0 && offer.priceCny >= minOrd) ? 0 : fee;
+            return {
+                ...offer,
+                singleBuyTotalCny: offer.singleBuyTotalCny ?? Number((offer.priceCny + effShip).toFixed(2)),
+            };
+        });
         list.textContent = '';
         if (!offers.length) {
             section.hidden = true;
             return;
         }
         section.hidden = false;
+
+        // Compute Pareto highlights: lowest raw unit price vs lowest single-buy delivered total
+        const minRawPrice = Math.min(...offers.map((o) => o.priceCny));
+        const minSingleBuy = Math.min(...offers.map((o) => o.singleBuyTotalCny));
+        // Order by single-buy delivered total so the best immediate value sits first
+        offers.sort((a, b) => a.singleBuyTotalCny - b.singleBuyTotalCny || a.priceCny - b.priceCny);
+
         if (count) {
-            count.textContent = `共 ${product.offerCount || offers.length} 家在售（按低价排序）`;
+            count.textContent = `共 ${product.offerCount || offers.length} 家在售（按单买到手价排序）`;
         }
         this.selectedOffer = offers[0];
+        this.renderPricing(product, offers[0].priceCny);
 
         offers.forEach((offer, idx) => {
             const li = document.createElement('li');
@@ -193,11 +209,17 @@ export class ProductDetail {
 
             const meta = document.createElement('div');
             meta.className = 'offer-meta';
-            if (idx === 0) {
-                const low = document.createElement('span');
-                low.className = 'offer-badge offer-badge-best';
-                low.textContent = '最低价';
-                meta.appendChild(low);
+            if (offer.singleBuyTotalCny <= minSingleBuy + 0.001) {
+                const bestBuy = document.createElement('span');
+                bestBuy.className = 'offer-badge offer-badge-best';
+                bestBuy.textContent = '单买到手最省';
+                meta.appendChild(bestBuy);
+            }
+            if (offer.priceCny <= minRawPrice + 0.001 && offer.singleBuyTotalCny > minSingleBuy + 0.001) {
+                const rawLow = document.createElement('span');
+                rawLow.className = 'offer-badge offer-badge-bundle';
+                rawLow.textContent = '裸价最低 · 凑单省';
+                meta.appendChild(rawLow);
             }
             if (offer.promoTag) {
                 const promo = document.createElement('span');
@@ -212,17 +234,39 @@ export class ProductDetail {
             } else if (offer.shippingFeeCny > 0) {
                 ship.textContent = `运费¥${offer.shippingFeeCny}`;
             } else {
-                ship.textContent = '免运费 / 门店自提';
+                ship.textContent = '免运费';
             }
             meta.appendChild(ship);
+
+            if (typeof offer.stock === 'number') {
+                const stockEl = document.createElement('span');
+                stockEl.className = offer.stock <= 15 ? 'offer-stock offer-stock-low' : 'offer-stock';
+                stockEl.textContent = offer.stock <= 0 ? '已售罄' : (offer.stock <= 15 ? `仅剩 ${offer.stock} 件` : `库存 ${offer.stock} 件`);
+                meta.appendChild(stockEl);
+            }
             left.appendChild(meta);
 
+            const priceBox = document.createElement('div');
+            priceBox.className = 'offer-price-box';
             const priceEl = document.createElement('span');
             priceEl.className = 'offer-price';
             priceEl.textContent = `¥${Number(offer.priceCny).toFixed(2)}`;
+            priceBox.appendChild(priceEl);
+
+            if (offer.singleBuyTotalCny > offer.priceCny + 0.001) {
+                const totalEl = document.createElement('span');
+                totalEl.className = 'offer-delivered-total';
+                totalEl.textContent = `单买含运 ¥${Number(offer.singleBuyTotalCny).toFixed(2)}`;
+                priceBox.appendChild(totalEl);
+            } else {
+                const totalEl = document.createElement('span');
+                totalEl.className = 'offer-delivered-total offer-delivered-free';
+                totalEl.textContent = '免运直达';
+                priceBox.appendChild(totalEl);
+            }
 
             btn.appendChild(left);
-            btn.appendChild(priceEl);
+            btn.appendChild(priceBox);
             btn.addEventListener('click', () => {
                 list.querySelectorAll('.offer-row').forEach((row) => row.classList.remove('selected'));
                 btn.classList.add('selected');
@@ -254,6 +298,9 @@ export class ProductDetail {
         label.textContent = '正在添加…';
 
         await addToCart(this.userId, this.root.querySelector('.product-info-section').dataset.productId, this.quantity.getQuantity(), {
+            shopId: this.selectedOffer?.shopId || null,
+            shopName: this.selectedOffer?.shopName || null,
+            unitPrice: this.selectedOffer?.priceCny ?? null,
             onSuccess: (result) => {
                 icon.className = '';
                 label.textContent = '✅ 已添加';

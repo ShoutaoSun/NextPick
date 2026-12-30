@@ -208,6 +208,9 @@ def map_unified_bucket(domain_zh: str, taxonomy_path: str) -> str:
     path = taxonomy_path or ""
     if any(word in path for word in ("洗护", "清洁", "洗衣", "身体乳", "口腔", "牙刷", "热水瓶", "煎锅", "平底锅", "烘焙模具", "咖啡器具", "厨房", "餐饮具", "日用", "家居", "生活用纸", "抽纸", "卷纸", "湿厕纸", "洗洁精")):
         return "Kitchen, Garden & Pets"
+    # Check processed teas/beverages BEFORE fresh produce so "代用/花草/水果/再加工茶" stays in Beverages!
+    if any(word in path for word in ("再加工茶", "花草", "茶粉", "茶膏", "茶精", "茶液", "茶蜜", "胶囊咖啡", "咖啡液", "即饮茶饮", "无糖茶", "酒类", "伏特加", "包装饮品", "植物蛋白饮料", "豆奶", "燕麦奶", "茶饮与咖啡", "气泡水", "饮用天然水", "椰子水")):
+        return "Beverages"
     if any(word in path for word in ("鲜肉", "鲜猪肉", "新鲜牛肉", "肉禽", "鲜蛋", "蛋类", "水产", "海鲜", "鸡胸肉", "鲜虾", "深海鱼")):
         return "Eggs, Meat & Fish"
     if any(word in path for word in ("新鲜蔬菜", "新鲜水果", "叶菜", "蔬菜", "水果")):
@@ -216,8 +219,6 @@ def map_unified_bucket(domain_zh: str, taxonomy_path: str) -> str:
         return "Bakery, Cakes & Dairy"
     if any(word in path for word in ("调味品", "复合调味汁", "零添加酱油", "大米", "米面", "食用油", "荞麦面", "花生油", "橄榄油")):
         return "Foodgrains, Oil & Masala"
-    if any(word in path for word in ("胶囊咖啡", "咖啡液", "茶粉", "再加工茶", "即饮茶饮", "无糖茶", "酒类", "伏特加", "包装饮品", "植物蛋白饮料", "豆奶", "燕麦奶", "茶饮与咖啡", "气泡水", "饮用天然水", "椰子水")):
-        return "Beverages"
     if any(word in path for word in ("速食", "植物肉", "人造肉", "休闲零食", "零食", "坚果", "饼干", "巧克力", "糖果", "海苔", "牛肉干", "巴旦木", "花生")):
         return "Snacks & Branded Foods"
     return "Foodgrains, Oil & Masala"
@@ -280,18 +281,22 @@ def import_unified_catalog(settings: Settings):
             if sku.get("ingredients_text"):
                 desc_parts.append("配料：" + sku["ingredients_text"][:100])
 
-            compact_offers = [
-                {
+            compact_offers = []
+            for item in sku_offers[:6]:
+                price_cny = float(item["price_cny"])
+                min_ord = float(item.get("min_order_cny", 0) or 0)
+                ship_fee = float(item.get("shipping_fee_cny", 0) or 0)
+                eff_ship = 0.0 if (ship_fee <= 0 or (min_ord > 0 and price_cny >= min_ord)) else ship_fee
+                compact_offers.append({
                     "shopId": item["shop_id"],
                     "shopName": item["shop_name"],
-                    "priceCny": item["price_cny"],
+                    "priceCny": round(price_cny, 2),
+                    "singleBuyTotalCny": round(price_cny + eff_ship, 2),
                     "offerKind": item["offer_kind"],
                     "promoTag": item.get("promo_tag"),
-                    "minOrderCny": item.get("min_order_cny", 0),
-                    "shippingFeeCny": item.get("shipping_fee_cny", 0),
-                }
-                for item in sku_offers[:6]
-            ]
+                    "minOrderCny": min_ord,
+                    "shippingFeeCny": ship_fee,
+                })
 
             products.append({
                 "id": sku["sku_id"],

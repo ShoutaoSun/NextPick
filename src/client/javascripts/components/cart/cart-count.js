@@ -1,4 +1,4 @@
-import { loadCart, updateCartQuantity, removeCartItem, clearCart } from '@services/cart-service.js';
+import { loadCart, updateCartQuantity, removeCartItem, clearCart, checkoutCart } from '@services/cart-service.js';
 
 export class CartCount {
     /**
@@ -96,7 +96,8 @@ export class CartCount {
 
             const unitPrice = document.createElement('span');
             unitPrice.className = 'cart-item-unit-price';
-            unitPrice.textContent = `单价 ${currency}${Number(item.salePrice).toFixed(2)}`;
+            const shopPrefix = item.shopName ? `${item.shopName} · ` : '';
+            unitPrice.textContent = `${shopPrefix}单价 ${currency}${Number(item.salePrice).toFixed(2)}`;
 
             const controls = document.createElement('div');
             controls.className = 'cart-item-controls';
@@ -211,7 +212,40 @@ export class CartCount {
             totalBox.appendChild(discountNote);
         }
 
-        footer.append(clearBtn, totalBox);
+        const checkoutBtn = document.createElement('button');
+        checkoutBtn.type = 'button';
+        checkoutBtn.className = 'cart-checkout-btn';
+        checkoutBtn.textContent = '提交订单';
+        checkoutBtn.addEventListener('click', async () => {
+            checkoutBtn.disabled = true;
+            checkoutBtn.textContent = '锁定库存中…';
+            try {
+                const res = await checkoutCart(this.userId);
+                this.update(0);
+                const receipt = document.createElement('div');
+                receipt.className = 'cart-checkout-receipt';
+                const title = document.createElement('strong');
+                title.textContent = `✅ 下单成功 · 订单号 ${res.orderId}`;
+                const meta = document.createElement('p');
+                const pathLabel = res.deductSource === 'redis_lua'
+                    ? `Redis Lua 原子预扣 + ${res.mqBackend === 'kafka' ? 'Kafka' : '异步消息队列'} 落库 (${res.dbBackend})`
+                    : `数据库乐观锁降级扣减 (${res.dbBackend})`;
+                meta.textContent = `实付 ${currency}${Number(res.totalAmount).toFixed(2)} ｜ 扣减链路：${pathLabel}`;
+                receipt.append(title, meta);
+                content.replaceChildren(receipt);
+            } catch (error) {
+                console.error('Checkout failed:', error);
+                checkoutBtn.disabled = false;
+                checkoutBtn.textContent = '提交订单';
+                window.alert(error.message || '下单失败，请稍后重试。');
+            }
+        });
+
+        const footerActions = document.createElement('div');
+        footerActions.className = 'cart-footer-actions';
+        footerActions.append(totalBox, checkoutBtn);
+
+        footer.append(clearBtn, footerActions);
         content.replaceChildren(list, footer);
     }
 }
